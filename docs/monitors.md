@@ -42,7 +42,7 @@ The check fails when the response isn't JSON, is 1 MiB or larger, or has nothing
 
 A field FlareWatch doesn't know, such as a misspelt `expectedCode`, fails the config. The same goes for heartbeats.
 
-The monitor name links to its target on the status page, without the query string. A target can't hold a username and password. Send them in `headers`. Set `link: false` to hide the URL, or `link: 'https://...'` to link somewhere else.
+The monitor name links to its target on the status page, without the query string. A target can't hold a username and password. Send them in `headers`. Set `link: false` to hide the URL, or `link: 'https://...'` to link somewhere else. Alerts show the target too; set `hideAlertTarget: true` to leave it out of them. See [Hide the target](alerts.md#hide-the-target).
 
 ## Check intervals
 

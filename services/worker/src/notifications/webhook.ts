@@ -230,9 +230,16 @@ export function buildTemplateContext(
 
   return {
     monitorName: monitor.name,
-    targetUrl: withoutCredentials(
-      'target' in monitor ? monitor.target : typeof monitor.link === 'string' ? monitor.link : '',
-    ),
+    // Empty is "no target": every template then leaves out the line or field that shows it.
+    targetUrl: monitor.hideAlertTarget
+      ? ''
+      : withoutCredentials(
+          'target' in monitor
+            ? monitor.target
+            : typeof monitor.link === 'string'
+              ? monitor.link
+              : '',
+        ),
     kind: ctx.kind,
     isInitialOutage: isInitialOutage(ctx),
     downtimeMinutes: Math.round(ctx.downtimeSeconds / 60),

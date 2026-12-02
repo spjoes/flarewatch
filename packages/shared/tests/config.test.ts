@@ -741,6 +741,38 @@ describe('config validation', () => {
     });
   });
 
+  describe('hideAlertTarget', () => {
+    const job = { id: 'job', name: 'Job', method: 'HEARTBEAT', periodSeconds: 60, graceSeconds: 0 };
+    const api = { id: 'api', name: 'API', method: 'GET', target: 'https://api.example.com' };
+
+    it('takes true or false on a check monitor and a heartbeat, with or without link', () => {
+      expect(
+        configIssues({
+          monitors: [
+            { ...api, hideAlertTarget: true },
+            { ...api, id: 'api2', hideAlertTarget: false, link: false },
+            { ...api, id: 'api3', hideAlertTarget: true, link: 'https://status.example.com' },
+            { ...job, hideAlertTarget: true, link: 'https://jobs.example.com' },
+          ],
+        }),
+      ).toEqual([]);
+    });
+
+    it('works with a target that holds a placeholder', () => {
+      expect(
+        configIssues({
+          monitors: [{ ...api, target: 'http://${LEXI_IP}:8989/ping', hideAlertTarget: true }],
+        }),
+      ).toEqual([]);
+    });
+
+    it.each(['true', 1, null])('rejects %j', (hideAlertTarget) => {
+      expect(configIssues({ monitors: [{ ...api, hideAlertTarget }] })).toEqual([
+        'monitor "api": hideAlertTarget must be a boolean',
+      ]);
+    });
+  });
+
   describe('timeZone', () => {
     it.each(['UTC', 'Europe/Helsinki', 'America/New_York'])('accepts %s', (timeZone) => {
       expect(configIssues(createRuntimeConfig({ notification: { timeZone } }))).toEqual([]);

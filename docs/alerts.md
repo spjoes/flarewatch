@@ -56,11 +56,30 @@ webhook: [
 
 Here Slack gets everything and ntfy gets only `db` and `backup`. An empty list sends a channel nothing. The config check rejects an ID that isn't one of your monitors. A monitor that no channel takes doesn't alert at all. `skipNotificationIds` wins over `monitors`: a skipped monitor sends nothing, even to a channel that lists it.
 
+## Hide the target
+
+Alerts show the monitor's target, without a username and password, so whoever reads the channel can open it. To keep a target out of every alert, set `hideAlertTarget: true` on the monitor:
+
+```ts
+{
+  id: 'sonarr',
+  name: 'Sonarr',
+  method: 'GET',
+  target: 'http://${LEXI_IP}:8989/ping',
+  checkProxy: 'vpc',
+  hideAlertTarget: true,
+}
+```
+
+The target is then left out of down, still-down, reminder, error-change, recovery and expiry alerts, and out of summaries. That applies to every template and to [Cloudflare Email](#cloudflare-email) alerts. The line or field that would show it is removed, not left empty: Discord gets no Target field, and Slack, Teams and Mattermost show only the time in their footer. A custom payload's `$MSG` never holds the target, with or without this setting. The check still uses the target. On a heartbeat, it hides the `link` URL that its alerts show instead.
+
+`hideAlertTarget` and `link` are separate. `link` sets what the status page links to; `hideAlertTarget` sets what alerts show. It is `false` by default.
+
 ## Summary alerts
 
 Set `notification.summaryAfter` to an integer from 2 to 50 to combine a busy run's alerts. Leave it out to keep one message per alert, as long as the check run can afford one request for each.
 
-FlareWatch counts alerts after routing to each webhook. At or above the threshold, that webhook gets one message listing its alerts, grouped as down, recovered, still down, reminders and expiry warnings. A webhook below the threshold keeps individual messages. When the run can't afford them all, the ones that don't fit go out as one summary, with or without `summaryAfter`. Summaries use each template's existing message or reason text, with no new payload fields. The title names FlareWatch and the alert count. The target field is empty and the duration is zero.
+FlareWatch counts alerts after routing to each webhook. At or above the threshold, that webhook gets one message listing its alerts, grouped as down, recovered, still down, reminders and expiry warnings. A webhook below the threshold keeps individual messages. When the run can't afford them all, the ones that don't fit go out as one summary, with or without `summaryAfter`. Summaries use each template's existing message or reason text, with no new payload fields. The title names FlareWatch and the alert count. A summary shows no target, and its duration is zero.
 
 If a webhook accepts a summary, every listed alert counts as delivered. A refused summary keeps the existing rules for each alert: down alerts and expiry warnings retry, and recoveries, error changes and reminders do not. A summary costs one subrequest per webhook. A channel can refuse a summary that is over its message limit, as it can an individual alert.
 

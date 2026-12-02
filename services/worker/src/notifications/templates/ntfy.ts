@@ -1,5 +1,5 @@
 import type { TemplateContext, TemplateOutput } from './types';
-import { notificationBody, stateText } from './format';
+import { notificationBody, stateText, withTarget } from './format';
 
 export function ntfyTemplate(ctx: TemplateContext): TemplateOutput {
   const up = ctx.kind === 'recovered';
@@ -14,7 +14,7 @@ export function ntfyTemplate(ctx: TemplateContext): TemplateOutput {
       Priority: up ? 'default' : 'urgent',
       Tags: up ? 'white_check_mark' : 'rotating_light',
     },
-    body: `${body}\n${ctx.targetUrl}`,
+    body: withTarget(body, ctx.targetUrl),
   };
 }
 

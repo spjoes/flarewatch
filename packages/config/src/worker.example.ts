@@ -82,6 +82,7 @@ export const workerConfig: WorkerConfig = {
     //   method: 'GET',
     //   target: 'https://api.internal.example.com/health',
     //   link: false, // Don't expose internal URL to status page visitors
+    //   hideAlertTarget: true, // Leave it out of alert messages too
     // },
 
     // Behind another monitor: no alert of its own while 'internal-api' is down,

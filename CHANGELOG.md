@@ -8,8 +8,11 @@ All notable changes to FlareWatch will be documented in this file.
 
 - `${NAME}` placeholders in `packages/config/src/worker.ts`, resolved at runtime from the monitor Worker's vars and secrets, such as `target: 'http://${LEXI_IP}:8989/ping'` or `url: '${DISCORD_WEBHOOK_URL}'`. They work in a check monitor's target, headers, body and check places, and in alert channels. The status page never resolves them. A monitor whose variable is missing or whose resolved value is invalid is recorded as down with a `Config error` that names the variable, and a channel that does not resolve is skipped. Resolved values are masked in stored check errors, alerts and logs. CI checks the rest of the config without the variables. See [Variables and secrets](docs/variables.md).
 - The deploy workflow uploads the GitHub secrets that the config's placeholders name, and no others, to the monitor Worker with each deploy (`wrangler deploy --secrets-file`). Adding a variable needs no workflow change. Secrets set on the Worker directly are kept.
+- `hideAlertTarget: true` on a monitor leaves its target out of every alert: all templates, Cloudflare Email alerts and summaries, for down, still-down, reminder, error-change, recovery and expiry alerts. Discord drops its Target field. The check still uses the target, and `link` still sets the status page link. Off by default. See [Hide the target](docs/alerts.md#hide-the-target).
 
 ### Changed
+
+- An alert with no target to show, such as a summary or a heartbeat without a `link` URL, no longer ends with an empty line or starts its footer with `•` in the Slack, Teams, Mattermost, Rocket.Chat, Google Chat, Matrix, ntfy, Gotify, Pushover and Resend templates and in Cloudflare Email alerts.
 
 - A config field that does not resolve placeholders, such as a monitor's `name` or `tooltip`, fails the config check when it holds `${NAME}`. A malformed `${` in a resolved field, such as a webhook `payload` or a monitor `body`, fails it too. Write `$${` for a literal `${`.
 

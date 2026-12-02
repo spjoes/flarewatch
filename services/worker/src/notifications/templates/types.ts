@@ -2,6 +2,7 @@ import type { AlertKind } from '../../hub/alerts';
 
 export interface TemplateContext {
   monitorName: string;
+  /** Empty when the alert shows no target: a summary, or a monitor with `hideAlertTarget`. */
   targetUrl: string;
   kind: AlertKind | 'summary';
   /** A down alert sent the run its outage began, which reads "is down" rather than "is still down". */

@@ -171,7 +171,7 @@ Placeholders inside `FLAREWATCH_WEBHOOKS` and `FLAREWATCH_ALERT_EMAILS` are not 
 ## Security
 
 - The status page Worker never resolves a placeholder and never gets the values. The page, `/api/data`, badges, the feed, embeds and `/mcp` show the monitor as written, and never link a target with a placeholder.
-- The hub stores each monitor as written. Alerts show the target as written, so a Discord message shows `http://${LEXI_IP}:8989/ping`, not the address.
+- The hub stores each monitor as written. Alerts show the target as written, so a Discord message shows `http://${LEXI_IP}:8989/ping`, not the address. Set [`hideAlertTarget: true`](alerts.md#hide-the-target) to leave it out of alerts altogether.
 - A check error or certificate warning that holds a resolved value, such as a network error that quotes the URL, is stored and shown with the value put back as its placeholder. The same goes for every Worker log line once the config is resolved, and for **Check now**. URL-encoded and JSON-escaped copies are masked too. Values shorter than 4 characters, such as a port, are not masked.
 - Variable names are not secret. They are in your public config.
 - Code in `callbacks` gets the monitor as written, with its placeholders, and the Worker's `env`.
