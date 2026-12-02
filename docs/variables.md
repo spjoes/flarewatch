@@ -112,7 +112,7 @@ gh secret set DISCORD_WEBHOOK_URL --repo <you>/flarewatch
 
 GitHub stores secret names in upper case, so use upper-case names in the config.
 
-On each deploy, the workflow lists the names your `worker.ts` uses, takes the GitHub secrets with those names and no others, and uploads them to the monitor Worker with the new version (`wrangler deploy --secrets-file`). The new version's first check run already has them. The workflow prints names only, never values, and deletes its copy after the deploy. You don't edit the workflow when you add a variable.
+On each deploy, the workflow lists the names your `worker.ts` uses, takes the GitHub secrets with those names and no others, and uploads them to the monitor Worker with the new version (`wrangler deploy --secrets-file`). The new version's first check run already has them. The workflow prints names only, never values, and deletes its copy after the deploy. You don't edit the workflow when you add a variable, up to 20 of them. With more, the deploy stops and says so; add `CONFIG_NAME_n` and `CONFIG_SECRET_n` lines to the workflow's "Collect the secrets" step. The workflow reads each secret by name because GitHub holds any run that reads every secret at once.
 
 - A name with no GitHub secret is left alone. The Worker keeps the value it has, for example one you set with `wrangler secret put`.
 - A deploy never deletes a Worker secret. Removing a variable from GitHub or from the config leaves it on the Worker until you delete it with `wrangler secret delete`.

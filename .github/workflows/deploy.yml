@@ -205,32 +205,21 @@ jobs:
           cp packages/config/src/demo/worker.ts packages/config/src/worker.ts
           cp packages/config/src/demo/public.ts packages/config/src/public.ts
 
-      # The worker config may name variables as ${NAME} placeholders (see docs/variables.md). Only the
-      # GitHub secrets it names are uploaded, and only to the monitor Worker.
+      # The worker config may name variables as ${NAME} placeholders (see docs/variables.md). Each
+      # deploy uploads the GitHub secrets with those names, and no others, to the monitor Worker.
+      # Secrets are read one by one, by name: GitHub holds a run that serializes the whole secrets
+      # context as action_required, and it never starts.
       - name: List the variables the worker config names
         id: config-env
         shell: bash
         run: |
           set -euo pipefail
-          names="$(node scripts/config-env-names.ts | paste -sd ' ' -)"
-          echo "names=${names}" >> "$GITHUB_OUTPUT"
-          if [ -n "$names" ]; then echo "The worker config names: ${names}"; fi
-
-      - name: Collect the secrets the worker config names
-        if: ${{ steps.config-env.outputs.names != '' }}
-        shell: bash
-        env:
-          NAMES: ${{ steps.config-env.outputs.names }}
-          # Read only by jq in this step, which writes the named secrets to a private file. Wrangler
-          # runs in the next step and never sees the others.
-          REPOSITORY_SECRETS: ${{ toJSON(secrets) }}
-        run: |
-          set -euo pipefail
-          umask 077
-
-          wanted=()
-          for name in $NAMES; do
-            # Upper case, since secrets also has the built-in token as lower-case github_token.
+          SLOTS=20
+          # Captured first: a failure inside a for list would not stop the step.
+          listed="$(node scripts/config-env-names.ts)"
+          names=()
+          for name in $listed; do
+            # Upper case: secret names ignore case, so github_token is the built-in token.
             case "${name^^}" in
               # The deploy credentials never go to a Worker. FlareWatch's own secrets are
               # uploaded below under their own names, so a placeholder can use them as they are.
@@ -239,25 +228,81 @@ jobs:
               HEARTBEAT_SECRET | RESEND_API_KEY | SUBSCRIBER_SECRET)
                 echo "Not uploading ${name} as a config variable"
                 ;;
-              *) wanted+=("$name") ;;
+              *) names+=("$name") ;;
             esac
           done
-          if [ ${#wanted[@]} -eq 0 ]; then exit 0; fi
+          if [ ${#names[@]} -gt "$SLOTS" ]; then
+            echo "::error title=Too many config variables::The worker config names ${#names[@]} variables; this workflow uploads at most ${SLOTS}. Add CONFIG_NAME_n and CONFIG_SECRET_n lines to the next step."
+            exit 1
+          fi
+          for i in $(seq 1 "$SLOTS"); do echo "name_${i}=${names[$((i - 1))]:-}" >> "$GITHUB_OUTPUT"; done
+          echo "count=${#names[@]}" >> "$GITHUB_OUTPUT"
+          if [ ${#names[@]} -gt 0 ]; then echo "The worker config names: ${names[*]}"; fi
 
-          # Names only: a value never reaches the log.
-          printf '%s' "$REPOSITORY_SECRETS" | jq -r '
-            $ARGS.positional[] as $name
-            | if (.[$name] | type == "string" and length > 0)
+      - name: Collect the secrets the worker config names
+        if: ${{ steps.config-env.outputs.count != '0' }}
+        shell: bash
+        env:
+          CONFIG_NAME_1: ${{ steps.config-env.outputs.name_1 }}
+          CONFIG_SECRET_1: ${{ secrets[steps.config-env.outputs.name_1] }}
+          CONFIG_NAME_2: ${{ steps.config-env.outputs.name_2 }}
+          CONFIG_SECRET_2: ${{ secrets[steps.config-env.outputs.name_2] }}
+          CONFIG_NAME_3: ${{ steps.config-env.outputs.name_3 }}
+          CONFIG_SECRET_3: ${{ secrets[steps.config-env.outputs.name_3] }}
+          CONFIG_NAME_4: ${{ steps.config-env.outputs.name_4 }}
+          CONFIG_SECRET_4: ${{ secrets[steps.config-env.outputs.name_4] }}
+          CONFIG_NAME_5: ${{ steps.config-env.outputs.name_5 }}
+          CONFIG_SECRET_5: ${{ secrets[steps.config-env.outputs.name_5] }}
+          CONFIG_NAME_6: ${{ steps.config-env.outputs.name_6 }}
+          CONFIG_SECRET_6: ${{ secrets[steps.config-env.outputs.name_6] }}
+          CONFIG_NAME_7: ${{ steps.config-env.outputs.name_7 }}
+          CONFIG_SECRET_7: ${{ secrets[steps.config-env.outputs.name_7] }}
+          CONFIG_NAME_8: ${{ steps.config-env.outputs.name_8 }}
+          CONFIG_SECRET_8: ${{ secrets[steps.config-env.outputs.name_8] }}
+          CONFIG_NAME_9: ${{ steps.config-env.outputs.name_9 }}
+          CONFIG_SECRET_9: ${{ secrets[steps.config-env.outputs.name_9] }}
+          CONFIG_NAME_10: ${{ steps.config-env.outputs.name_10 }}
+          CONFIG_SECRET_10: ${{ secrets[steps.config-env.outputs.name_10] }}
+          CONFIG_NAME_11: ${{ steps.config-env.outputs.name_11 }}
+          CONFIG_SECRET_11: ${{ secrets[steps.config-env.outputs.name_11] }}
+          CONFIG_NAME_12: ${{ steps.config-env.outputs.name_12 }}
+          CONFIG_SECRET_12: ${{ secrets[steps.config-env.outputs.name_12] }}
+          CONFIG_NAME_13: ${{ steps.config-env.outputs.name_13 }}
+          CONFIG_SECRET_13: ${{ secrets[steps.config-env.outputs.name_13] }}
+          CONFIG_NAME_14: ${{ steps.config-env.outputs.name_14 }}
+          CONFIG_SECRET_14: ${{ secrets[steps.config-env.outputs.name_14] }}
+          CONFIG_NAME_15: ${{ steps.config-env.outputs.name_15 }}
+          CONFIG_SECRET_15: ${{ secrets[steps.config-env.outputs.name_15] }}
+          CONFIG_NAME_16: ${{ steps.config-env.outputs.name_16 }}
+          CONFIG_SECRET_16: ${{ secrets[steps.config-env.outputs.name_16] }}
+          CONFIG_NAME_17: ${{ steps.config-env.outputs.name_17 }}
+          CONFIG_SECRET_17: ${{ secrets[steps.config-env.outputs.name_17] }}
+          CONFIG_NAME_18: ${{ steps.config-env.outputs.name_18 }}
+          CONFIG_SECRET_18: ${{ secrets[steps.config-env.outputs.name_18] }}
+          CONFIG_NAME_19: ${{ steps.config-env.outputs.name_19 }}
+          CONFIG_SECRET_19: ${{ secrets[steps.config-env.outputs.name_19] }}
+          CONFIG_NAME_20: ${{ steps.config-env.outputs.name_20 }}
+          CONFIG_SECRET_20: ${{ secrets[steps.config-env.outputs.name_20] }}
+        run: |
+          set -euo pipefail
+          umask 077
+          SECRETS_FILE="$RUNNER_TEMP/flarewatch-config-secrets.json"
+
+          # jq reads names and values from its environment, never from arguments. Names only reach the log.
+          jq -rn --argjson slots 20 '
+            range(1; $slots + 1) as $i
+            | (env["CONFIG_NAME_\($i)"] // "") as $name
+            | select($name != "")
+            | if (env["CONFIG_SECRET_\($i)"] // "") != ""
               then "\($name): from the GitHub secret"
               else "\($name): no GitHub secret, so the Worker keeps the value it has"
-              end' --args "${wanted[@]}"
-
-          SECRETS_FILE="$RUNNER_TEMP/flarewatch-config-secrets.json"
-          printf '%s' "$REPOSITORY_SECRETS" | jq '
-            . as $secrets
-            | [$ARGS.positional[] | select($secrets[.] | type == "string" and length > 0)
-               | {(.): $secrets[.]}]
-            | add // {}' --args "${wanted[@]}" > "$SECRETS_FILE"
+              end'
+          jq -n --argjson slots 20 '
+            [range(1; $slots + 1) as $i
+             | {name: (env["CONFIG_NAME_\($i)"] // ""), value: (env["CONFIG_SECRET_\($i)"] // "")}
+             | select(.name != "" and .value != "")
+             | {(.name): .value}]
+            | add // {}' > "$SECRETS_FILE"
           if [ "$(jq 'length' "$SECRETS_FILE")" -gt 0 ]; then
             echo "CONFIG_SECRETS_FILE=$SECRETS_FILE" >> "$GITHUB_ENV"
           else
