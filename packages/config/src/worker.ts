@@ -5,13 +5,17 @@ import type { PullMonitor, WorkerConfig } from '@flarewatch/shared';
  * reads them from its secrets at runtime (see docs/variables.md), so none is in git.
  */
 
-/** Every monitor: GET once a minute, 48 s to answer, target never linked from the page. */
+/**
+ * Every monitor: GET once a minute, 48 s to answer, target never linked from the page and never
+ * shown in an alert.
+ */
 const every = {
   method: 'GET',
   checkEveryMinutes: 1,
   timeout: 48_000,
   // No expectedCodes: without a list, FlareWatch accepts exactly 200 through 299.
   link: false,
+  hideAlertTarget: true,
   downAfterChecks: 3,
 } satisfies Partial<PullMonitor>;
 
