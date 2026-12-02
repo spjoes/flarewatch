@@ -170,8 +170,9 @@ export const workerConfig: WorkerConfig = {
   ],
 
   // Notifications (optional)
-  // Never commit real webhook URLs/tokens into a public repo. Put them in the
-  // FLAREWATCH_WEBHOOKS secret instead: see docs/alerts.md.
+  // Never commit real webhook URLs/tokens into a public repo. Write a
+  // placeholder such as url: '${DISCORD_WEBHOOK_URL}' and set the value as a
+  // secret (docs/variables.md), or use the FLAREWATCH_WEBHOOKS secret.
   //
   // notification: {
   //   // Single webhook (templates)

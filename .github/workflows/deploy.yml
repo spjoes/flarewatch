@@ -205,6 +205,65 @@ jobs:
           cp packages/config/src/demo/worker.ts packages/config/src/worker.ts
           cp packages/config/src/demo/public.ts packages/config/src/public.ts
 
+      # The worker config may name variables as ${NAME} placeholders (see docs/variables.md). Only the
+      # GitHub secrets it names are uploaded, and only to the monitor Worker.
+      - name: List the variables the worker config names
+        id: config-env
+        shell: bash
+        run: |
+          set -euo pipefail
+          names="$(node scripts/config-env-names.ts | paste -sd ' ' -)"
+          echo "names=${names}" >> "$GITHUB_OUTPUT"
+          if [ -n "$names" ]; then echo "The worker config names: ${names}"; fi
+
+      - name: Collect the secrets the worker config names
+        if: ${{ steps.config-env.outputs.names != '' }}
+        shell: bash
+        env:
+          NAMES: ${{ steps.config-env.outputs.names }}
+          # Read only by jq in this step, which writes the named secrets to a private file. Wrangler
+          # runs in the next step and never sees the others.
+          REPOSITORY_SECRETS: ${{ toJSON(secrets) }}
+        run: |
+          set -euo pipefail
+          umask 077
+
+          wanted=()
+          for name in $NAMES; do
+            # Upper case, since secrets also has the built-in token as lower-case github_token.
+            case "${name^^}" in
+              # The deploy credentials never go to a Worker. FlareWatch's own secrets are
+              # uploaded below under their own names, so a placeholder can use them as they are.
+              CLOUDFLARE_* | GITHUB_* | ACTIONS_* | RUNNER_*) ;&
+              FLAREWATCH_PROXY_TOKEN | FLAREWATCH_WEBHOOKS | FLAREWATCH_ALERT_EMAILS) ;&
+              HEARTBEAT_SECRET | RESEND_API_KEY | SUBSCRIBER_SECRET)
+                echo "Not uploading ${name} as a config variable"
+                ;;
+              *) wanted+=("$name") ;;
+            esac
+          done
+          if [ ${#wanted[@]} -eq 0 ]; then exit 0; fi
+
+          # Names only: a value never reaches the log.
+          printf '%s' "$REPOSITORY_SECRETS" | jq -r '
+            $ARGS.positional[] as $name
+            | if (.[$name] | type == "string" and length > 0)
+              then "\($name): from the GitHub secret"
+              else "\($name): no GitHub secret, so the Worker keeps the value it has"
+              end' --args "${wanted[@]}"
+
+          SECRETS_FILE="$RUNNER_TEMP/flarewatch-config-secrets.json"
+          printf '%s' "$REPOSITORY_SECRETS" | jq '
+            . as $secrets
+            | [$ARGS.positional[] | select($secrets[.] | type == "string" and length > 0)
+               | {(.): $secrets[.]}]
+            | add // {}' --args "${wanted[@]}" > "$SECRETS_FILE"
+          if [ "$(jq 'length' "$SECRETS_FILE")" -gt 0 ]; then
+            echo "CONFIG_SECRETS_FILE=$SECRETS_FILE" >> "$GITHUB_ENV"
+          else
+            rm -f "$SECRETS_FILE"
+          fi
+
       - name: Deploy with Wrangler
         env:
           FLAREWATCH_PROXY_TOKEN: ${{ secrets.FLAREWATCH_PROXY_TOKEN }}
@@ -220,6 +279,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Gone however the step ends; the last step of the job removes it too.
+          if [ -n "${CONFIG_SECRETS_FILE:-}" ]; then trap 'rm -f "$CONFIG_SECRETS_FILE"' EXIT; fi
 
           put_secret() {
             local package="$1"
@@ -243,7 +304,14 @@ jobs:
           fi
 
           echo "Deploying monitoring worker"
-          vp exec --filter worker -- wrangler deploy --config wrangler.toml
+          if [ -n "${CONFIG_SECRETS_FILE:-}" ]; then
+            # Uploaded with the new version, so its first check run already has them. Secrets the
+            # file leaves out, such as ones set with wrangler secret put, are kept.
+            vp exec --filter worker -- wrangler deploy --config wrangler.toml --secrets-file "$CONFIG_SECRETS_FILE"
+            rm -f "$CONFIG_SECRETS_FILE"
+          else
+            vp exec --filter worker -- wrangler deploy --config wrangler.toml
+          fi
           put_secret worker wrangler.toml FLAREWATCH_PROXY_TOKEN "$FLAREWATCH_PROXY_TOKEN"
           put_secret worker wrangler.toml HEARTBEAT_SECRET "$HEARTBEAT_SECRET"
           put_secret worker wrangler.toml RESEND_API_KEY "$RESEND_API_KEY"
@@ -290,3 +358,8 @@ jobs:
             echo "- KV namespace: \`flarewatch-state\` (\`$KV_NAMESPACE_ID\`)"
             echo "- Status page URL: $STATUS_PAGE_URL"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the config secrets file
+        if: ${{ always() }}
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/flarewatch-config-secrets.json"

@@ -167,7 +167,7 @@ Pings are limited to 30 a minute per monitor, which stops a looping script. Jobs
 
 By default the Worker runs each check itself. `checkProxy` runs it somewhere else:
 
-- `globalping://<token>?magic=fra&ipVersion=4` runs it from [Globalping](https://www.jsdelivr.com/globalping) probes in that location. `TCP_PING` monitors can then set `pingProtocol: 'icmp'`. Keep the token out of git.
+- `globalping://<token>?magic=fra&ipVersion=4` runs it from [Globalping](https://www.jsdelivr.com/globalping) probes in that location. `TCP_PING` monitors can then set `pingProtocol: 'icmp'`. Keep the token out of git: write `globalping://${GLOBALPING_TOKEN}?magic=fra` and set it as a [secret](variables.md).
 - `https://your-proxy.example.com/check` sends it to [flarewatch-proxy](https://github.com/saminnet/flarewatch-proxy), which you run where it can reach your private network. Set the `FLAREWATCH_PROXY_TOKEN` secret to the proxy's token.
 - `vpc` runs it through the Worker's `VPC` binding. See [Check a private network through Workers VPC](#check-a-private-network-through-workers-vpc) below.
 
@@ -196,6 +196,12 @@ The tunnel needs a running `cloudflared` that can reach your target, and routes 
   target: '10.0.1.50:6379',
   checkProxy: 'vpc',
 }
+```
+
+To keep the address out of a public fork, write a placeholder and set `REDIS_IP` as a secret. See [Variables and secrets](variables.md):
+
+```ts
+{ id: 'redis', name: 'Redis', method: 'TCP_PING', target: '${REDIS_IP}:6379', checkProxy: 'vpc' }
 ```
 
 A monitor set to `vpc` on a Worker without the binding fails every check with an error that says to add it. With `checkProxyFallback: true`, it runs the direct check instead and records that result.

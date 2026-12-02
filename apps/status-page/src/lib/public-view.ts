@@ -1,4 +1,5 @@
 import {
+  hasPlaceholders,
   isPublicMonitor,
   type Announcement,
   type Maintenance,
@@ -59,6 +60,8 @@ function deriveMonitorLink(monitor: Monitor): string | undefined {
   if (typeof monitor.link === 'string') return monitor.link;
 
   if (!('target' in monitor)) return undefined;
+  // The page never resolves placeholders: the value is the monitor Worker's secret.
+  if (hasPlaceholders(monitor.target)) return undefined;
 
   try {
     const url = new URL(monitor.target);

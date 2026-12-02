@@ -2,6 +2,17 @@
 
 All notable changes to FlareWatch will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- `${NAME}` placeholders in `packages/config/src/worker.ts`, resolved at runtime from the monitor Worker's vars and secrets, such as `target: 'http://${LEXI_IP}:8989/ping'` or `url: '${DISCORD_WEBHOOK_URL}'`. They work in a check monitor's target, headers, body and check places, and in alert channels. The status page never resolves them. A monitor whose variable is missing or whose resolved value is invalid is recorded as down with a `Config error` that names the variable, and a channel that does not resolve is skipped. Resolved values are masked in stored check errors, alerts and logs. CI checks the rest of the config without the variables. See [Variables and secrets](docs/variables.md).
+- The deploy workflow uploads the GitHub secrets that the config's placeholders name, and no others, to the monitor Worker with each deploy (`wrangler deploy --secrets-file`). Adding a variable needs no workflow change. Secrets set on the Worker directly are kept.
+
+### Changed
+
+- A config field that does not resolve placeholders, such as a monitor's `name` or `tooltip`, fails the config check when it holds `${NAME}`. A malformed `${` in a resolved field, such as a webhook `payload` or a monitor `body`, fails it too. Write `$${` for a literal `${`.
+
 ## 3.7.0 - 2026-11-28
 
 ### Added

@@ -35,7 +35,7 @@
 
 1. Fork this repo, then enable workflows in your fork's **Actions** tab.
 2. Add two repository secrets, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. The [deploy guide](docs/deploy.md) lists the token permissions. Other secrets are optional.
-3. List your monitors and alerts in `packages/config/src/worker.ts`. Page settings, like the title, are in `packages/config/src/public.ts`.
+3. List your monitors and alerts in `packages/config/src/worker.ts`. Page settings, like the title, are in `packages/config/src/public.ts`. Keep private addresses and tokens out of git with `${NAME}` placeholders and secrets: see [Variables and secrets](docs/variables.md).
 4. Push to `main`. GitHub Actions tests and deploys both Workers, then prints your status page URL.
 5. To pick up new releases, [update your fork](docs/deploy.md#update-your-fork).
 
@@ -43,6 +43,12 @@ A monitor is one line:
 
 ```ts
 { id: 'api', name: 'API', method: 'GET', target: 'https://example.com/health' }
+```
+
+A private one reads its address from a Worker secret:
+
+```ts
+{ id: 'nas', name: 'NAS', method: 'GET', target: 'http://${NAS_IP}:5000/', checkProxy: 'vpc' }
 ```
 
 ## Cost
@@ -58,6 +64,7 @@ Nothing, for a personal or small-team page. FlareWatch uses two Workers, a Durab
 ## Docs
 
 - [Deploy](docs/deploy.md): API token, secrets, custom domain, cost, uninstall
+- [Variables and secrets](docs/variables.md): `${NAME}` placeholders in the config, set from GitHub or Worker secrets
 - [Monitors](docs/monitors.md): websites, TCP ports, DNS, domains, heartbeats, private monitors, proxies, private networks
 - [Alerts](docs/alerts.md): every channel and its setup
 - [Status page](docs/status-page.md): sign-in, maintenance, announcements, private pages, API, badges, feed, embeds

@@ -64,6 +64,8 @@ Make the password secret from a username and password, and paste the whole outpu
 vp run auth:secret -- <username> '<password>'
 ```
 
+Your own secrets go here too. Write `${NAME}` in `worker.ts`, such as `target: 'http://${LEXI_IP}:8989/ping'` or `url: '${DISCORD_WEBHOOK_URL}'`, and add a secret called `LEXI_IP` or `DISCORD_WEBHOOK_URL`. Each deploy uploads the secrets the config names, and only those, to the monitor Worker. You don't edit the workflow. See [Variables and secrets](variables.md).
+
 Each deploy copies the optional secrets onto the Workers. Removing one from GitHub doesn't remove it from the Worker. Delete it there by hand:
 
 ```bash
@@ -98,7 +100,7 @@ Cloudflare throws `Error` objects with codes. `E_RATE_LIMIT_EXCEEDED` retries wi
 
 The workflow runs the checks and tests. Follow it in the **Actions** tab, or with `gh run watch --repo <you>/flarewatch`. It then creates or reuses a KV namespace called `flarewatch-state` for sign-in sessions and deploys the monitor Worker, then the status page. The run summary shows the page URL, usually `https://flarewatch.<your-subdomain>.workers.dev`.
 
-Secrets are uploaded right after each deploy, so sign-in can take a few seconds to work on the very first one.
+Secrets are uploaded right after each deploy, so sign-in can take a few seconds to work on the very first one. The variables your config's placeholders name are the exception: they go up with the monitor Worker's new version, so its first check run has them.
 
 ## Custom domain
 

@@ -2,6 +2,7 @@ import { createLogger, failure, type CheckResultWithLocation } from '@flarewatch
 import type { Env } from './env';
 import type { WorkerDeps } from './index';
 import { places, runBudget } from './checkers';
+import { redactCheck, workerConfigFor } from './config-env';
 
 const log = createLogger('CheckNow');
 
@@ -48,11 +49,20 @@ export async function handleCheckNow(
     return refuse('Invalid id', 400);
   }
 
-  const monitor = deps.staticConfig.monitors.find((candidate) => candidate.id === id);
+  const { config, monitorErrors, redact } = workerConfigFor(deps.staticConfig, env);
+  const monitor = config.monitors.find((candidate) => candidate.id === id);
   if (!monitor) return refuse('Unknown monitor', 404);
   if (monitor.method === 'HEARTBEAT') return refuse('A heartbeat monitor has no check to run', 400);
   if (via !== undefined && via >= places(monitor).length) {
     return refuse('Invalid via index', 400);
+  }
+
+  const configError = monitorErrors.get(monitor.id);
+  if (configError !== undefined) {
+    return Response.json({
+      location: await deps.getEdgeLocation(),
+      result: failure(`Config error: ${configError}`),
+    } satisfies CheckResultWithLocation);
   }
 
   let check: CheckResultWithLocation;
@@ -69,5 +79,5 @@ export async function handleCheckNow(
       result: failure(`Check failed: ${String(error)}`),
     };
   }
-  return Response.json(check);
+  return Response.json(redactCheck(check, redact));
 }

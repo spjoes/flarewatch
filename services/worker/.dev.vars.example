@@ -4,3 +4,8 @@
 # Optional: If your monitors use an external proxy protected by a token,
 # set the same token here so the worker can send `Authorization: Bearer <token>`.
 # FLAREWATCH_PROXY_TOKEN=<proxy-token>
+
+# Values for the ${NAME} placeholders in packages/config/src/worker.ts.
+# See docs/variables.md.
+# LEXI_IP=192.168.1.20
+# DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/<id>/<token>

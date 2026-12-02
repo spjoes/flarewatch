@@ -15,7 +15,25 @@ notification: {
 },
 ```
 
-Webhook URLs usually contain a secret, and a fork of a public repo is public too. To keep them out of git, put them in the `FLAREWATCH_WEBHOOKS` [GitHub secret](deploy.md#3-add-secrets-to-your-fork) instead, as JSON in the same shape:
+Webhook URLs usually contain a secret, and a fork of a public repo is public too. To keep them out of git, write a placeholder and set the value as a [GitHub or Worker secret](variables.md):
+
+```ts
+notification: {
+  webhook: [
+    { url: '${DISCORD_WEBHOOK_URL}', template: 'discord' },
+    {
+      url: 'https://api.pushover.net/1/messages.json',
+      template: 'pushover',
+      options: { token: '${PUSHOVER_TOKEN}', user: '${PUSHOVER_USER}' },
+    },
+  ],
+  email: { from: 'alerts@example.com', to: '${ALERT_EMAIL_TO}' },
+},
+```
+
+Placeholders work in a webhook's `url`, `headers`, `options` and `payload`, and in an email channel's `from` and `to`. Alerts show the monitor's target as written, with its placeholders. A channel whose variable is missing is skipped and logged; the others still alert. See [Variables and secrets](variables.md).
+
+Or put whole webhooks in the `FLAREWATCH_WEBHOOKS` [GitHub secret](deploy.md#3-add-secrets-to-your-fork), as JSON in the same shape:
 
 ```json
 [{ "url": "https://hooks.slack.com/services/...", "template": "slack" }]

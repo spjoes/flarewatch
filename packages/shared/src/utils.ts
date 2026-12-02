@@ -355,6 +355,16 @@ export function unreachable(result: CheckFailure, location = 'ERROR'): CheckResu
 
 type LogLevel = 'info' | 'warn' | 'error';
 
+let logRedactor: ((text: string) => string) | undefined;
+
+/**
+ * Rewrites every log line before it is written, so a value resolved from a secret never reaches
+ * the logs whichever code logs it. The monitor Worker sets it once it has resolved its config.
+ */
+export function setLogRedactor(redactor: ((text: string) => string) | undefined): void {
+  logRedactor = redactor;
+}
+
 export function createLogger(component: string) {
   const log = (level: LogLevel, message: string, data?: JsonObject) => {
     // `data` spreads first so a caller can add fields but never overwrite the envelope.
@@ -365,7 +375,8 @@ export function createLogger(component: string) {
       timestamp: new Date().toISOString(),
       component,
     };
-    const output = JSON.stringify(entry);
+    const json = JSON.stringify(entry);
+    const output = logRedactor ? logRedactor(json) : json;
 
     switch (level) {
       case 'info':

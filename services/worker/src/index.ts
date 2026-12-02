@@ -1,4 +1,5 @@
 import {
+  failure,
   isPublicMonitor,
   type EmailAlert,
   type PageConfig,
@@ -16,6 +17,7 @@ import { workerConfig } from '@flarewatch/config/worker';
 
 import { CHECK_NOW_PREFIX, handleCheckNow } from './check-now';
 import { getHub, type Env } from './env';
+import { redactCheck, workerConfigFor } from './config-env';
 import { handleHubRequest } from './hub/routes';
 import { handleSubscriberRequest } from './subscriber-routes';
 import { handlePing, handlePingUrl } from './ping';
@@ -127,7 +129,14 @@ export async function runChecks(
   const location = await deps.getEdgeLocation();
   log.info('Starting checks', { location });
 
-  const config = deps.staticConfig;
+  // Checks and alert channels use the resolved config. The hub and alert texts get each monitor
+  // as configured, so no resolved value reaches storage, the status page or an alert.
+  const { config, monitorErrors, problems, redact } = workerConfigFor(deps.staticConfig, env);
+  for (const problem of problems) log.error('Config placeholders', { problem });
+  const asConfigured = (monitor: MonitorTarget): MonitorTarget => {
+    const configured = deps.staticConfig.monitors.find(({ id }) => id === monitor.id);
+    return configured && configured.method !== 'HEARTBEAT' ? configured : monitor;
+  };
   const hub = getHub(env);
 
   const currentTime = Math.floor(startedAt / 1000);
@@ -137,9 +146,10 @@ export async function runChecks(
   const notifier = deps.createNotifier(webhooks);
   const hasOperatorChannel = Boolean(notifier) || emails.length > 0;
   const minute = Math.floor((scheduledAt ?? startedAt) / 60000);
-  const due = config.monitors.filter(
+  const scheduled = config.monitors.filter(
     (monitor) => monitor.method !== 'HEARTBEAT' && checkDue(monitor, minute),
   );
+  const due = scheduled.filter(({ id }) => !monitorErrors.has(id));
   const reservedChannels = plannedAlertChannels(due, channels, spentSubrequests);
   const checks = affordableChecks(due, reservedChannels, spentSubrequests, minute);
   const dueIds = new Set(checks.map((monitor) => monitor.id));
@@ -161,9 +171,20 @@ export async function runChecks(
   const records = await Promise.all(
     config.monitors.map(async (monitor): Promise<CheckRecord> => {
       if (monitor.method === 'HEARTBEAT') return { monitor };
-      if (!dueIds.has(monitor.id)) return { monitor };
+      const recorded = asConfigured(monitor);
+      const configError = monitorErrors.get(monitor.id);
+      if (configError !== undefined && scheduled.includes(monitor)) {
+        return {
+          monitor: recorded,
+          check: { location, result: failure(`Config error: ${configError}`) },
+        };
+      }
+      if (!dueIds.has(monitor.id)) return { monitor: recorded };
       log.info('Checking monitor', { name: monitor.name });
-      return { monitor, check: await deps.checkMonitor(monitor, ctx) };
+      return {
+        monitor: recorded,
+        check: redactCheck(await deps.checkMonitor(monitor, ctx), redact),
+      };
     }),
   );
 
@@ -204,7 +225,7 @@ export async function runChecks(
     subscribers,
     deps.pageConfig ?? {},
   );
-  const monitors = new Map(config.monitors.map((monitor) => [monitor.id, monitor]));
+  const monitors = new Map(deps.staticConfig.monitors.map((monitor) => [monitor.id, monitor]));
 
   // Each channel spends its reserve last so overflow alerts go out together as one summary.
   let reserved = reservedChannels;

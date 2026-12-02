@@ -20,6 +20,7 @@ import {
 import { isNormalizedMaintenance, knownZone, normalizeMaintenance } from './maintenance';
 import { isValidAnnouncement, isVisitorAnnouncement } from './announcement';
 import { HEADER_NAME, isJsonObject, isNonEmptyString, isSecureUrl, jsonPathKeys } from './utils';
+import { placeholderIssues, withPlaceholderSamples } from './config-env';
 
 const PULL_METHODS = [
   'GET',
@@ -718,7 +719,35 @@ const viewSchema = (
     monitors: viewMonitorsSchema,
   });
 
+/**
+ * What is wrong with a config as written, `${NAME}` placeholders included. A field that holds a
+ * placeholder is checked once the monitor Worker resolves it (see resolvedConfigIssues); the
+ * rest of the config is checked here, so CI needs none of the variables.
+ */
 export function configIssues(value: unknown): string[] {
+  return [
+    ...placeholderIssues(value),
+    ...schemaIssues(isJsonObject(value) ? withPlaceholderSamples(value) : value),
+  ];
+}
+
+export type ConfigIssue = { path: (string | number)[]; message: string };
+
+/**
+ * What is wrong with a config whose placeholders are resolved, by where it is. Text that looks
+ * like a placeholder is a value here, since a variable's value is never read again.
+ */
+export function resolvedConfigIssues(value: unknown): ConfigIssue[] {
+  const result = runtimeConfigSchema.safeParse(value);
+  return result.success
+    ? []
+    : result.error.issues.map(({ path, message }) => ({
+        path: path.map((key) => (typeof key === 'number' ? key : String(key))),
+        message,
+      }));
+}
+
+function schemaIssues(value: unknown): string[] {
   const result = runtimeConfigSchema.safeParse(value);
   if (result.success) return [];
 

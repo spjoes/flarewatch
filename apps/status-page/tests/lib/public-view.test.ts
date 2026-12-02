@@ -150,6 +150,18 @@ describe('publicView', () => {
     expect(view.monitors[0]?.link).toBe('https://api.example.com/health');
   });
 
+  it.each(['http://${LEXI_IP}:8989/ping', '${SONARR_URL}', 'https://example.com/${PATH}'])(
+    'never links to the target %s, whose placeholders only the monitor Worker resolves',
+    (target) => {
+      const view = publicView(
+        { monitors: [{ id: 'sonarr', name: 'Sonarr', method: 'GET', target }] },
+        null,
+      );
+      expect(view.monitors[0]?.link).toBeUndefined();
+      expect(JSON.stringify(view)).not.toContain('${');
+    },
+  );
+
   it('projects public monitors and filters monitor-indexed config and state', () => {
     expect(publicView(config, state)).toEqual({
       monitors: [

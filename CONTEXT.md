@@ -84,6 +84,10 @@ One scheduled pass over every configured monitor, once a minute.
 **Run budget**:
 The deadline and spare subrequests one check run shares. A fallback, a confirmation or an extra Globalping poll runs only while some are left.
 
+**Placeholder**:
+`${NAME}` in a check monitor's or alert channel's settings in `worker.ts`. The monitor Worker replaces it at runtime with the variable or secret of that name. The status page never does.
+_Avoid_: Template variable, env var reference, interpolation
+
 ## Alerts
 
 **Alert routing**:
