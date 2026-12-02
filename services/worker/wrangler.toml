@@ -39,3 +39,10 @@ PUBLIC_ORIGIN = ""
 name = "HEARTBEAT_RATE_LIMIT"
 namespace_id = "1001"
 simple = { limit = 30, period = 60 }
+
+# The Unraid box's existing Cloudflare Tunnel. Monitors with checkProxy: 'vpc' reach private
+# addresses through it; nothing on that network is published to the internet.
+[[vpc_networks]]
+binding = "VPC"
+tunnel_id = "ace683f3-3129-4240-b280-e8dcb0952693"
+remote = true
