@@ -1,6 +1,7 @@
 import type { TemplateContext, TemplateOutput } from './types';
 import {
   alsoDownList,
+  footerText,
   stateText,
   statusText,
   jsonOutput,
@@ -54,7 +55,7 @@ export function teamsTemplate(ctx: TemplateContext): TemplateOutput {
               isSubtle: true,
               wrap: true,
               spacing: 'None',
-              text: `${stripControlChars(ctx.targetUrl)} • ${ctx.timestamp}`,
+              text: footerText(stripControlChars(ctx.targetUrl), ctx.timestamp),
             },
           ],
         },

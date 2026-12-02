@@ -144,6 +144,11 @@ export type PullMonitor = {
    * (default), a URL string overrides it, `false` disables it.
    */
   link?: string | false;
+  /**
+   * Leave the target out of every alert: webhook templates, email alerts and summaries. The
+   * check still uses it. Independent of `link`, which is about the status page. Off by default.
+   */
+  hideAlertTarget?: boolean;
   hideLatencyChart?: boolean;
   /** Shows the monitor as degraded while its latest response took longer than this many milliseconds. Never alerts. */
   maxLatencyMs?: number;
@@ -195,6 +200,8 @@ export type HeartbeatMonitor = {
   /** Check runs between reminders while the job stays down after its down alert, at least 30. Off when absent. */
   reminderEveryChecks?: number;
   link?: string | false;
+  /** Leave the `link` URL, which a heartbeat's alerts show in place of a target, out of alerts. */
+  hideAlertTarget?: boolean;
   tooltip?: string;
 };
 

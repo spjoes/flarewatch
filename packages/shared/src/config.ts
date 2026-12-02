@@ -197,6 +197,7 @@ const monitorCommon = {
       error: 'link must be false or an http(s) URL or a path',
     }),
   ),
+  hideAlertTarget: z.optional(z.boolean({ error: 'hideAlertTarget must be a boolean' })),
 };
 
 function timeZone(field: string) {

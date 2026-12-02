@@ -1,6 +1,7 @@
 import type { TemplateContext, TemplateOutput } from './types';
 import {
   alsoDownList,
+  footerText,
   inlineCode,
   jsonOutput,
   reminderNote,
@@ -29,7 +30,7 @@ export function mattermostTemplate(ctx: TemplateContext): TemplateOutput {
         color: up ? '#36a64f' : '#dc3545',
         title,
         fields,
-        footer: `${ctx.targetUrl} • ${ctx.timestamp}`,
+        footer: footerText(ctx.targetUrl, ctx.timestamp),
       },
     ],
   });

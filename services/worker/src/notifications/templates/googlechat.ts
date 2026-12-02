@@ -1,5 +1,12 @@
 import type { TemplateContext, TemplateOutput } from './types';
-import { alsoDownList, stateText, statusText, jsonOutput, stripControlChars } from './format';
+import {
+  alsoDownList,
+  footerText,
+  stateText,
+  statusText,
+  jsonOutput,
+  stripControlChars,
+} from './format';
 
 export function googleChatTemplate(ctx: TemplateContext): TemplateOutput {
   const up = ctx.kind === 'recovered';
@@ -26,7 +33,7 @@ export function googleChatTemplate(ctx: TemplateContext): TemplateOutput {
     );
   }
 
-  lines.push(`${stripControlChars(ctx.targetUrl)} • ${ctx.timestamp}`);
+  lines.push(footerText(stripControlChars(ctx.targetUrl), ctx.timestamp));
 
   return jsonOutput({ text: lines.join('\n') });
 }

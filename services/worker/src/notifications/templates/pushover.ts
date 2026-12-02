@@ -1,5 +1,5 @@
 import type { TemplateContext, TemplateOutput } from './types';
-import { notificationBody, singleLine, stateText, stripControlChars } from './format';
+import { notificationBody, singleLine, stateText, stripControlChars, withTarget } from './format';
 
 export function pushoverTemplate(ctx: TemplateContext): TemplateOutput {
   const up = ctx.kind === 'recovered';
@@ -10,7 +10,7 @@ export function pushoverTemplate(ctx: TemplateContext): TemplateOutput {
     token: ctx.options.token ?? '',
     user: ctx.options.user ?? '',
     title,
-    message: `${stripControlChars(notificationBody(ctx))}\n${stripControlChars(ctx.targetUrl)}`,
+    message: withTarget(stripControlChars(notificationBody(ctx)), stripControlChars(ctx.targetUrl)),
     priority: up ? '0' : '1',
     ...(ctx.targetUrl && { url: stripControlChars(ctx.targetUrl) }),
   });

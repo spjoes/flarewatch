@@ -19,7 +19,7 @@ export function matrixTemplate(ctx: TemplateContext): TemplateOutput {
   const alsoDown = alsoDownList(ctx);
   if (alsoDown) lines.push(`Also down: ${stripControlChars(alsoDown)}`);
 
-  lines.push(stripControlChars(ctx.targetUrl));
+  if (ctx.targetUrl) lines.push(stripControlChars(ctx.targetUrl));
 
   // Matrix drops room events that reuse a transaction id, so each notification needs its own.
   const txnId = encodeURIComponent(`${ctx.incidentKey}-${up ? 'up' : 'down'}-${ctx.timestampIso}`);

@@ -1,5 +1,12 @@
 import type { TemplateContext, TemplateOutput } from './types';
-import { alsoDownList, escapeMarkup, jsonOutput, reminderNote, statusText } from './format';
+import {
+  alsoDownList,
+  escapeMarkup,
+  footerText,
+  jsonOutput,
+  reminderNote,
+  statusText,
+} from './format';
 
 export function slackTemplate(ctx: TemplateContext): TemplateOutput {
   const up = ctx.kind === 'recovered';
@@ -53,7 +60,7 @@ export function slackTemplate(ctx: TemplateContext): TemplateOutput {
     elements: [
       {
         type: 'mrkdwn',
-        text: `${ctx.targetUrl} • ${ctx.timestamp}`,
+        text: footerText(ctx.targetUrl, ctx.timestamp),
       },
     ],
   });

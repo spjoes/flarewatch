@@ -65,6 +65,16 @@ export function alsoDownList(
   return rest > 0 ? `${shown.join(', ')} and ${rest} more` : shown.join(', ');
 }
 
+/** "<target> • <time>", or the time alone when the alert shows no target. */
+export function footerText(target: string, timestamp: string): string {
+  return target ? `${target} • ${timestamp}` : timestamp;
+}
+
+/** The body, then the target after `separator`; the body alone when the alert shows no target. */
+export function withTarget(body: string, target: string, separator = '\n'): string {
+  return target ? `${body}${separator}${target}` : body;
+}
+
 /** A trailing "Also down" line for plain-text bodies. */
 function alsoDownSuffix(ctx: TemplateContext): string {
   const list = alsoDownList(ctx);

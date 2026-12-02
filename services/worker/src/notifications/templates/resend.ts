@@ -1,5 +1,12 @@
 import type { TemplateContext, TemplateOutput } from './types';
-import { jsonOutput, notificationBody, singleLine, stateText, stripControlChars } from './format';
+import {
+  jsonOutput,
+  notificationBody,
+  singleLine,
+  stateText,
+  stripControlChars,
+  withTarget,
+} from './format';
 
 export function formatEmailAlert(ctx: TemplateContext) {
   const up = ctx.kind === 'recovered';
@@ -10,8 +17,7 @@ export function formatEmailAlert(ctx: TemplateContext) {
       : 'is down';
   const subject = singleLine(`${up ? '✅' : '🔴'} ${ctx.monitorName} ${state}`);
   const body = stripControlChars(notificationBody(ctx));
-  const target = stripControlChars(ctx.targetUrl);
-  const text = `${body}\n\n${target}`;
+  const text = withTarget(body, stripControlChars(ctx.targetUrl), '\n\n');
   return { subject, text };
 }
 
