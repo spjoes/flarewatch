@@ -8,26 +8,22 @@ import type { HeartbeatView } from '@/lib/heartbeat';
 import { formatPageTimestamp } from '@/lib/date';
 import { cn } from '@/lib/utils';
 
-/** Cells shown in a narrow row: the newest 30. */
-const NARROW_CELLS = 30;
-
-const CELL = 'min-w-0 flex-1 rounded-xs';
 const BLANK = 'bg-status-unknown-bg';
 
 /**
- * Narrow rows hide the older cells with a container query, which keeps server and browser
- * output identical.
+ * What every cell shares, set once on the strip rather than on each of its 60 or 90 cells: a
+ * page renders a strip per monitor, and the server pays for every class it writes. A narrow
+ * row hides all but the newest 30 cells with a container query, so the server and browser
+ * output stay identical.
  */
-function narrow(index: number, total: number): string | undefined {
-  return index < total - NARROW_CELLS ? '@max-[641px]:hidden' : undefined;
-}
+const CELLS = '*:min-w-0 *:flex-1 *:rounded-xs @max-[641px]:*:nth-last-[n+31]:hidden';
 
 function Strip({ decorative, children }: { decorative: boolean; children: ReactNode }) {
   return (
     <div
       aria-hidden={decorative || undefined}
       data-slot="row-bars"
-      className="mt-1.5 mr-6.5 mb-0.5 ml-7.5 flex h-4 items-stretch gap-0.5"
+      className={cn('mt-1.5 mr-6.5 mb-0.5 ml-7.5 flex h-4 items-stretch gap-0.5', CELLS)}
     >
       {children}
     </div>
@@ -82,26 +78,21 @@ function CheckBars({ monitorId, checks }: { monitorId: string; checks: CheckSamp
         data-slot="row-bars"
         tabIndex={-1}
         aria-hidden="true"
-        className="relative z-20 mt-1.5 mr-6.5 mb-0.5 ml-7.5 flex h-4 cursor-pointer items-stretch gap-0.5"
+        className={cn(
+          'relative z-20 mt-1.5 mr-6.5 mb-0.5 ml-7.5 flex h-4 cursor-pointer items-stretch gap-0.5',
+          CELLS,
+        )}
         onPointerOver={(event) => pointAt(event.target)}
         onPointerLeave={() => setActive(null)}
       >
         {Array.from({ length: blanks }, (_, index) => (
-          <span
-            key={`blank-${index}`}
-            data-blank=""
-            className={cn(CELL, BLANK, narrow(index, CHECK_HISTORY))}
-          />
+          <span key={`blank-${index}`} data-blank="" className={BLANK} />
         ))}
         {recent.map((check, index) => (
           <span
             key={check.time}
             data-check={index}
-            className={cn(
-              CELL,
-              check.ok ? 'bg-status-operational' : 'bg-status-down',
-              narrow(blanks + index, CHECK_HISTORY),
-            )}
+            className={check.ok ? 'bg-status-operational' : 'bg-status-down'}
           />
         ))}
       </TooltipTrigger>
@@ -136,8 +127,8 @@ function RunBars({ heartbeat }: { heartbeat: HeartbeatView }) {
   ];
   return (
     <Strip decorative>
-      {cells.map((cell, index) => (
-        <span key={cell.key} className={cn(CELL, narrow(index, cells.length), cell.className)} />
+      {cells.map((cell) => (
+        <span key={cell.key} className={cell.className} />
       ))}
     </Strip>
   );

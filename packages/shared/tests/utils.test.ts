@@ -651,6 +651,36 @@ describe('readJsonUpTo', () => {
   });
 });
 
+describe('formatting in UTC', () => {
+  const patterns = [
+    'MMMM yyyy',
+    'MMM yyyy',
+    'MMM d, yyyy',
+    'HH:mm',
+    'z',
+    'MMM d, yyyy HH:mm z',
+    'MMM d, yyyy HH:mm:ss z',
+    'MMM d, HH:mm',
+    'HH:mm z',
+    'MMM d, HH:mm z',
+    'iso',
+  ] as const;
+  // Etc/UTC goes through Intl; UTC reads the Date's own fields. They must agree everywhere.
+  it.each([
+    '2026-12-31T23:59:59.999Z',
+    '2027-01-01T00:00:00Z',
+    '2028-02-29T12:05:09Z',
+    '2026-03-01T00:00:00Z',
+    '2026-07-04T09:03:07Z',
+    '1999-12-31T23:59:59Z',
+  ])('gives the Intl result for %s in every pattern', (iso) => {
+    const date = new Date(iso);
+    for (const pattern of patterns) {
+      expect(formatDateTime(date, pattern, 'UTC')).toBe(formatDateTime(date, pattern, 'Etc/UTC'));
+    }
+  });
+});
+
 describe('a full timestamp', () => {
   it.each([
     ['2026-12-02T21:03:07Z', 'UTC', 'Dec 2, 2026 21:03:07 UTC'],

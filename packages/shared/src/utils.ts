@@ -88,48 +88,91 @@ function zonePartsFormat(timezone: string): Intl.DateTimeFormat {
   return format;
 }
 
-/** Numeric zone parts only: build the text here so SSR never uses localized strings. */
-export function formatDateTime(date: Date, pattern: DatePattern, timezone = 'UTC'): string {
+type DateParts = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+};
+
+/** The wall-clock parts of a moment in a zone. UTC needs no Intl call: the Date has them. */
+function partsIn(date: Date, timezone: string): DateParts {
+  if (timezone === 'UTC') {
+    return {
+      year: date.getUTCFullYear(),
+      month: date.getUTCMonth() + 1,
+      day: date.getUTCDate(),
+      hour: date.getUTCHours(),
+      minute: date.getUTCMinutes(),
+      second: date.getUTCSeconds(),
+    };
+  }
   const parts = zonePartsFormat(timezone).formatToParts(date);
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((item) => item.type === type)?.value);
-  const year = part('year');
-  const month = part('month');
-  const day = part('day');
-  const hour = part('hour');
-  const minute = part('minute');
-  const second = part('second');
+  return {
+    year: part('year'),
+    month: part('month'),
+    day: part('day'),
+    hour: part('hour'),
+    minute: part('minute'),
+    second: part('second'),
+  };
+}
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** Numeric zone parts only: build the text here so SSR never uses localized strings. */
+export function formatDateTime(date: Date, pattern: DatePattern, timezone = 'UTC'): string {
+  const { year, month, day, hour, minute, second } = partsIn(date, timezone);
   const offset = Math.round(
     (Date.UTC(year, month - 1, day, hour, minute, second) -
       Math.floor(date.getTime() / 1000) * 1000) /
       60_000,
   );
-  const pad = (value: number) => String(value).padStart(2, '0');
   const offsetHours = Math.floor(Math.abs(offset) / 60);
   const offsetMinutes = Math.abs(offset) % 60;
-  const zone =
+  const zone = () =>
     offset === 0
       ? 'UTC'
       : `UTC${offset > 0 ? '+' : '-'}${offsetHours}${offsetMinutes ? ':' + pad(offsetMinutes) : ''}`;
-  const isoZone =
-    offset === 0 ? 'Z' : `${offset > 0 ? '+' : '-'}${pad(offsetHours)}:${pad(offsetMinutes)}`;
   const fullMonth = MONTHS[month - 1];
   const shortMonth = fullMonth?.slice(0, 3);
   const time = `${pad(hour)}:${pad(minute)}`;
-  const short = `${shortMonth} ${day}, ${time}`;
-  return {
-    'MMMM yyyy': `${fullMonth} ${year}`,
-    'MMM yyyy': `${shortMonth} ${year}`,
-    'MMM d, yyyy': `${shortMonth} ${day}, ${year}`,
-    'HH:mm': time,
-    z: zone,
-    'MMM d, yyyy HH:mm z': `${shortMonth} ${day}, ${year} ${time} ${zone}`,
-    'MMM d, yyyy HH:mm:ss z': `${shortMonth} ${day}, ${year} ${time}:${pad(second)} ${zone}`,
-    'MMM d, HH:mm': short,
-    'HH:mm z': `${time} ${zone}`,
-    'MMM d, HH:mm z': `${short} ${zone}`,
-    iso: `${String(year).padStart(4, '0')}-${pad(month)}-${pad(day)}T${time}:${pad(second)}${isoZone}`,
-  }[pattern];
+  // Only the asked pattern is built: a page formats hundreds of dates per render.
+  switch (pattern) {
+    case 'MMMM yyyy':
+      return `${fullMonth} ${year}`;
+    case 'MMM yyyy':
+      return `${shortMonth} ${year}`;
+    case 'MMM d, yyyy':
+      return `${shortMonth} ${day}, ${year}`;
+    case 'HH:mm':
+      return time;
+    case 'z':
+      return zone();
+    case 'MMM d, yyyy HH:mm z':
+      return `${shortMonth} ${day}, ${year} ${time} ${zone()}`;
+    case 'MMM d, yyyy HH:mm:ss z':
+      return `${shortMonth} ${day}, ${year} ${time}:${pad(second)} ${zone()}`;
+    case 'MMM d, HH:mm':
+      return `${shortMonth} ${day}, ${time}`;
+    case 'HH:mm z':
+      return `${time} ${zone()}`;
+    case 'MMM d, HH:mm z':
+      return `${shortMonth} ${day}, ${time} ${zone()}`;
+    case 'iso': {
+      const isoZone =
+        offset === 0 ? 'Z' : `${offset > 0 ? '+' : '-'}${pad(offsetHours)}:${pad(offsetMinutes)}`;
+      return `${String(year).padStart(4, '0')}-${pad(month)}-${pad(day)}T${time}:${pad(second)}${isoZone}`;
+    }
+    default: {
+      const unknown: never = pattern;
+      return String(unknown);
+    }
+  }
 }
 
 /** "Sep 16, 07:02 UTC": notifications default to UTC, pages can pass their zone. */

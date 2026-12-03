@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { area, line, curveMonotoneX } from 'd3-shape';
+import { area, line, curveLinear, curveMonotoneX } from 'd3-shape';
 import type { LatencySample } from '@flarewatch/shared';
 import { formatColoLabel } from '@/lib/cf-colos';
 import { linearScale, niceLinearTicks } from '@/lib/chart-scale';
@@ -23,6 +23,13 @@ type ChartPoint = {
  * via container queries (styles.css).
  */
 const VB = 100;
+
+/**
+ * Past this many points, segments are about a pixel wide and smoothing them changes nothing on
+ * screen, while a curve costs six coordinates a point instead of two. Twelve hours of one-minute
+ * samples is 720 points, so the dense case is the common one.
+ */
+const SMOOTH_MAX_POINTS = 120;
 
 const pct = (frac: number) => `${frac * 100}%`;
 
@@ -94,18 +101,20 @@ function SvgLatencyChart({ chartData }: { chartData: ChartPoint[] }) {
    */
   const xTier = (tick: number) => (tick % coarseStep === 0 ? 0 : 1);
 
+  const curve = chartData.length > SMOOTH_MAX_POINTS ? curveLinear : curveMonotoneX;
+
   const linePath =
     line<ChartPoint>()
       .x((d) => xScale(d.timeMs))
       .y((d) => yScale(d.ping))
-      .curve(curveMonotoneX)(chartData) ?? '';
+      .curve(curve)(chartData) ?? '';
 
   const areaPath =
     area<ChartPoint>()
       .x((d) => xScale(d.timeMs))
       .y0(yScale(0))
       .y1((d) => yScale(d.ping))
-      .curve(curveMonotoneX)(chartData) ?? '';
+      .curve(curve)(chartData) ?? '';
 
   const activePoint = activeIndex === null ? null : chartData[activeIndex];
   const fracX = (timeMs: number) => xScale(timeMs) / VB;

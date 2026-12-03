@@ -77,14 +77,17 @@ describe('RowBars for a check monitor', () => {
     expect(container.querySelectorAll('[data-check]')).toHaveLength(0);
   });
 
-  it('hides the older half on a narrow row and keeps the newest 30', () => {
+  it('hides all but the newest 30 cells on a narrow row, with one rule on the strip', () => {
     const checks = Array.from({ length: CHECK_HISTORY }, (_, i) => passed(i));
     const { container } = renderWithProviders(
       <RowBars monitorId="api" checks={checks} heartbeat={null} />,
     );
-    const hidden = cellsOf(container).map((cell) => cell.className.includes('@max-[641px]:hidden'));
-    expect(hidden.filter(Boolean)).toHaveLength(CHECK_HISTORY - 30);
-    expect(hidden.slice(-30).some(Boolean)).toBe(false);
+    const strip = container.querySelector('[data-slot="row-bars"]');
+    expect(strip?.className).toContain('@max-[641px]:*:nth-last-[n+31]:hidden');
+    // The cells carry their colour and nothing they all share.
+    expect(cellsOf(container).every((cell) => cell.className === 'bg-status-operational')).toBe(
+      true,
+    );
   });
 
   it('links to the monitor page without a tab stop or anything to read aloud', () => {
