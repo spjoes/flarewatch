@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { parseHeartbeatSignal, parseHeartbeatState } from '../src/config';
+import { parseHeartbeatSignal, parseHeartbeatState } from '../src/stored';
 import { isJsonObject } from '../src/utils';
 
 const signal = {

@@ -1,4 +1,4 @@
-import { useReducer } from 'react';
+import { Suspense, useReducer } from 'react';
 import { CLOSED_DIALOG, dialogStep } from '@/lib/dialog-state';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { usePageHydrated } from '@/lib/hooks/use-page-hydration';
@@ -18,7 +18,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { UptimeCalendar } from '@/components/uptime-calendar/uptime-calendar';
 import { IncidentCard } from '@/components/history/incident-card';
 import { MaintenanceEventCard } from '@/components/history/maintenance-event-card';
-import { MaintenanceFormDialog } from '@/components/maintenance/maintenance-form-dialog';
+import { MaintenanceFormDialog } from '@/components/editors';
 import { DeleteMaintenanceDialog } from '@/components/maintenance/delete-maintenance-dialog';
 import {
   AddAnnouncementButton,
@@ -246,13 +246,18 @@ export function HistoryPage() {
 
       {operator && (
         <>
-          <MaintenanceFormDialog
-            key={editing.key}
-            open={editing.status === 'open'}
-            maintenance={editing.target}
-            monitors={monitors}
-            onClose={() => edit({ type: 'close' })}
-          />
+          {/* Mounted from the first open on, and kept so it can animate closed. */}
+          {editing.key > 0 && (
+            <Suspense fallback={null}>
+              <MaintenanceFormDialog
+                key={editing.key}
+                open={editing.status === 'open'}
+                maintenance={editing.target}
+                monitors={monitors}
+                onClose={() => edit({ type: 'close' })}
+              />
+            </Suspense>
+          )}
           <DeleteMaintenanceDialog
             key={deleting.key}
             open={deleting.status === 'open'}

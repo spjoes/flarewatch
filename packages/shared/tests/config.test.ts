@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { configIssues, isHubView, parseSecretWebhooks } from '../src/config';
+import { configIssues, parseSecretWebhooks } from '../src/config';
+import { isHubView } from '../src/stored';
 import type { JsonValue, PullMonitor, RuntimeConfig, Webhook } from '../src/types';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;

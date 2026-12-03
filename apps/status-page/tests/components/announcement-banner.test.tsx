@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import type { Announcement } from '@flarewatch/shared';
@@ -21,6 +21,12 @@ const announcements: Announcement[] = [
   { id: 'old', title: 'Older update', body: 'Details', createdAt: 1, updatedAt: 1, end: 101 },
   { id: 'ended', title: 'Ended update', body: 'Old details', createdAt: 0, updatedAt: 0, end: 100 },
 ];
+// The editor is loaded when first opened. Load it up front, so a test waits for the form, not
+// for the test runner to transform the editor's date pickers.
+beforeAll(async () => {
+  await import('@/components/announcements/announcement-form-dialog');
+});
+
 describe('AnnouncementBanner', () => {
   it('keeps the old target visible during exit after the last announcement disappears', () => {
     const { rerender } = renderWithProviders(
@@ -43,12 +49,13 @@ describe('AnnouncementBanner', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Edit announcement <script>Update</script>' }),
     );
-    const firstTitle = screen.getByLabelText('Title');
+    // The editor loads on first open.
+    const firstTitle = await screen.findByLabelText('Title');
     fireEvent.change(firstTitle, { target: { value: 'Unsaved draft' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Edit announcement Older update' }));
-    expect(screen.getByLabelText('Title')).not.toBe(firstTitle);
+    expect(await screen.findByLabelText('Title')).not.toBe(firstTitle);
     expect(screen.getByLabelText('Title')).toHaveProperty('value', 'Older update');
     expect(screen.getByLabelText('Body')).toHaveProperty('value', 'Details');
   });
@@ -100,7 +107,10 @@ describe('AnnouncementBanner', () => {
     });
     renderWithProviders(<AddAnnouncementButton />);
     fireEvent.click(screen.getByRole('button', { name: 'Add announcement' }));
-    expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true);
+    // The editor loads on first open.
+    expect((await screen.findByRole('button', { name: 'Save' })).hasAttribute('disabled')).toBe(
+      true,
+    );
     fireEvent.change(screen.getByLabelText('Body'), { target: { value: ' Plain **text** ' } });
     expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true);
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: ' <Notice> ' } });
@@ -195,4 +205,13 @@ it('shows the latest update on the banner and every update on History', () => {
   );
   expect(screen.getByText('Cause found.')).toBeTruthy();
   expect(screen.getByText('Fix deployed.')).toBeTruthy();
+});
+
+it('loads no editor for a visitor, and none for an operator until one is opened', () => {
+  const html = renderToString(
+    withProviders(<AnnouncementBanner announcements={announcements} nowMs={100} operator />),
+  );
+  expect(html).toContain('Edit announcement Older update');
+  expect(html).not.toContain('Title');
+  expect(renderToString(withProviders(<AddAnnouncementButton />))).not.toContain('Body');
 });

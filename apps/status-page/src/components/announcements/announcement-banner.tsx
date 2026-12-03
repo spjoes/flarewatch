@@ -1,12 +1,12 @@
 import { formatPageTime } from '@/lib/date';
 import type { PublicMonitor } from '@/lib/public-view';
-import { useReducer } from 'react';
+import { Suspense, useReducer } from 'react';
 import { CLOSED_DIALOG, dialogStep } from '@/lib/dialog-state';
 import { IconBroadcast, IconPencil, IconTrash } from '@tabler/icons-react';
 import { isAnnouncementActive, type Announcement } from '@flarewatch/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { AnnouncementFormDialog } from './announcement-form-dialog';
+import { AnnouncementFormDialog } from '@/components/editors';
 import { DeleteAnnouncementDialog } from './delete-announcement-dialog';
 
 interface AnnouncementBannerProps {
@@ -102,13 +102,18 @@ export function AnnouncementBanner({
         </div>
       ))}
 
-      <AnnouncementFormDialog
-        key={editing.key}
-        open={editing.status === 'open'}
-        announcement={editing.target}
-        monitors={monitors}
-        onClose={() => edit({ type: 'close' })}
-      />
+      {/* Mounted from the first edit on, and kept so it can animate closed. */}
+      {editing.key > 0 && (
+        <Suspense fallback={null}>
+          <AnnouncementFormDialog
+            key={editing.key}
+            open={editing.status === 'open'}
+            announcement={editing.target}
+            monitors={monitors}
+            onClose={() => edit({ type: 'close' })}
+          />
+        </Suspense>
+      )}
       <DeleteAnnouncementDialog
         key={deleting.key}
         open={deleting.status === 'open'}

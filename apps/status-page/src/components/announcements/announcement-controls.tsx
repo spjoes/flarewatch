@@ -1,10 +1,10 @@
-import { useReducer } from 'react';
+import { Suspense, useReducer } from 'react';
 import { CLOSED_DIALOG, dialogStep } from '@/lib/dialog-state';
 import { IconBroadcast } from '@tabler/icons-react';
 import type { Announcement } from '@flarewatch/shared';
 import type { PublicMonitor } from '@/lib/public-view';
 import { Button } from '@/components/ui/button';
-import { AnnouncementFormDialog } from './announcement-form-dialog';
+import { AnnouncementFormDialog } from '@/components/editors';
 import { AnnouncementBanner } from './announcement-banner';
 
 export function AddAnnouncementButton({ monitors }: { monitors?: PublicMonitor[] }) {
@@ -15,12 +15,17 @@ export function AddAnnouncementButton({ monitors }: { monitors?: PublicMonitor[]
         <IconBroadcast className="size-4" />
         Add announcement
       </Button>
-      <AnnouncementFormDialog
-        key={dialog.key}
-        open={dialog.status === 'open'}
-        monitors={monitors}
-        onClose={() => dispatch({ type: 'close' })}
-      />
+      {/* Mounted from the first open on, and kept so it can animate closed. */}
+      {dialog.key > 0 && (
+        <Suspense fallback={null}>
+          <AnnouncementFormDialog
+            key={dialog.key}
+            open={dialog.status === 'open'}
+            monitors={monitors}
+            onClose={() => dispatch({ type: 'close' })}
+          />
+        </Suspense>
+      )}
     </>
   );
 }
