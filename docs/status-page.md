@@ -204,6 +204,16 @@ Every monitor shows one status. Its row, the banner, the JSON API and embeds all
 
 Only down counts against uptime.
 
+## Check history
+
+Each website, TCP, DNS and domain monitor's row on the dashboard shows its latest 60 checks, one bar per check, oldest on the left. A green bar passed, a red bar failed, and a grey bar holds no check. Point at a bar to see when the check ran, to the second in the page's time zone, whether it passed, how long it took, and why it failed. A failed check that got no answer shows **No response**. A click opens the monitor page, as anywhere else on the row. A narrow row shows the newest 30.
+
+The bars are the checks the monitor Worker ran, nothing else. A monitor checked every 5 minutes shows its last 60 checks, about 5 hours. A run that skipped the monitor adds no bar, and grey fills the strip only while there are fewer than 60 checks, for example after a first deploy or an upgrade. Earlier releases did not record whether a check passed, so the bars start from the first run after upgrading. A failure reason is cut to 120 characters. Values that come from [variables and secrets](variables.md) are masked in it, as in the incident's error.
+
+Heartbeat rows keep their run history. The uptime percentage is unchanged: it still comes from incidents over 90 days. The monitor page still shows 90 days of daily bars.
+
+The check history is part of the data the page already loads. A visitor gets it only for published monitors. `/api/data`, badges, the feed and `/mcp` don't include it.
+
 ## API, badges and embeds
 
 | URL                           | Returns                                                                                                                                              |

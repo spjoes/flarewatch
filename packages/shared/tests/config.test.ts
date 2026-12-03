@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { configIssues, parseSecretWebhooks } from '../src/config';
+import { configIssues, isHubView, parseSecretWebhooks } from '../src/config';
 import type { JsonValue, PullMonitor, RuntimeConfig, Webhook } from '../src/types';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
@@ -930,5 +930,37 @@ describe('subscriber config', () => {
       { from: 'status@example.com', dailySendCap: 1.5 },
     ])
       expect(isValid(createRuntimeConfig({ statusPage: { subscribers } }))).toBe(false);
+  });
+});
+
+describe('hub view check history', () => {
+  const view = (checks: unknown) => ({
+    lastUpdate: 1,
+    maintenances: [],
+    announcements: [],
+    monitors: { api: { status: 'up', incidents: [], checks } },
+  });
+
+  it('accepts recorded checks, a failure with or without its reason', () => {
+    expect(
+      isHubView(
+        view([
+          { time: 1, ok: true, ping: 120 },
+          { time: 2, ok: false, ping: 0, error: 'HTTP 503' },
+          { time: 3, ok: false, ping: 0 },
+        ]),
+      ),
+    ).toBe(true);
+    expect(isHubView({ ...view([]), monitors: { api: { status: 'up', incidents: [] } } })).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ['a check without its outcome', [{ time: 1, ping: 120 }]],
+    ['an outcome that is not a boolean', [{ time: 1, ok: 1, ping: 120 }]],
+    ['a reason that is not text', [{ time: 1, ok: false, ping: 0, error: 503 }]],
+  ])('rejects %s', (_label, checks) => {
+    expect(isHubView(view(checks))).toBe(false);
   });
 });

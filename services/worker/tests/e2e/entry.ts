@@ -73,9 +73,18 @@ function seed(sql: SqlStorage, f: HubFixture): void {
       return last ? [[id, last]] : [];
     }),
   );
+  const checks = Object.fromEntries(
+    Object.entries(f.checks).map(([id, list]) => [
+      id,
+      list.map(({ time, ok, ping, error }) =>
+        error === undefined ? [time, ok ? 1 : 0, ping] : [time, ok ? 1 : 0, ping, error],
+      ),
+    ]),
+  );
   sql.exec(
-    "INSERT INTO meta (key, value, latest) VALUES ('last_update', ?, ?)",
+    "INSERT INTO meta (key, value, latest, checks) VALUES ('last_update', ?, ?, ?)",
     String(f.lastUpdate),
     JSON.stringify(latest),
+    JSON.stringify(checks),
   );
 }

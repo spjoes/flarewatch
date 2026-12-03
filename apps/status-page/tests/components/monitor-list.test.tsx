@@ -27,15 +27,34 @@ describe('MonitorList', () => {
     expect(screen.queryByRole('group', { name: 'Filter monitors by kind' })).toBeNull();
   });
 
-  it('counts only the days a young monitor has been watched in the row label', () => {
+  it('counts only the checks a monitor has recorded in the row label, never made-up ones', () => {
     const lastUpdate = Date.parse('2025-01-15T12:00:00Z') / 1000;
     const startedAt = Date.parse('2024-12-23T12:00:00Z') / 1000;
     const outage = Date.parse('2025-01-10T08:00:00Z') / 1000;
     const young: StatusView = {
       lastUpdate,
       monitors: {
-        quiet: { status: 'up', startedAt, incidents: [] },
+        quiet: {
+          status: 'up',
+          startedAt,
+          incidents: [],
+          checks: [
+            { time: lastUpdate - 60, ok: true, ping: 40 },
+            { time: lastUpdate, ok: true, ping: 42 },
+          ],
+        },
         flaky: {
+          status: 'up',
+          startedAt,
+          incidents: [{ start: [outage], end: outage + 3600, error: ['HTTP 503'] }],
+          checks: [
+            { time: lastUpdate - 120, ok: true, ping: 40 },
+            { time: lastUpdate - 60, ok: false, ping: 0, error: 'HTTP 503' },
+            { time: lastUpdate, ok: true, ping: 42 },
+          ],
+        },
+        // An outage in its incidents, but no recorded checks: the strip has nothing to sum up.
+        fresh: {
           status: 'up',
           startedAt,
           incidents: [{ start: [outage], end: outage + 3600, error: ['HTTP 503'] }],
@@ -45,6 +64,7 @@ describe('MonitorList', () => {
     const monitors: AdminMonitor[] = [
       { id: 'quiet', name: 'Quiet', method: 'GET' },
       { id: 'flaky', name: 'Flaky', method: 'GET' },
+      { id: 'fresh', name: 'Fresh', method: 'GET' },
     ];
 
     renderWithProviders(
@@ -52,10 +72,11 @@ describe('MonitorList', () => {
     );
 
     expect(
-      screen.getByRole('link', { name: /^Quiet, .*, no downtime in the last 24 days$/ }),
+      screen.getByRole('link', { name: /^Quiet, .*, all of the last 2 checks passed$/ }),
     ).toBeTruthy();
     expect(
-      screen.getByRole('link', { name: /^Flaky, .*, downtime on 1 of the last 24 days$/ }),
+      screen.getByRole('link', { name: /^Flaky, .*, 1 of the last 3 checks failed$/ }),
     ).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Fresh, .*, no checks recorded yet$/ })).toBeTruthy();
   });
 });

@@ -651,6 +651,16 @@ describe('readJsonUpTo', () => {
   });
 });
 
+describe('a full timestamp', () => {
+  it.each([
+    ['2026-12-02T21:03:07Z', 'UTC', 'Dec 2, 2026 21:03:07 UTC'],
+    ['2026-12-02T21:03:07Z', 'America/New_York', 'Dec 2, 2026 16:03:07 UTC-5'],
+    ['2026-01-05T00:00:09Z', 'Australia/Darwin', 'Jan 5, 2026 09:30:09 UTC+9:30'],
+  ])('formats %s in %s to the second', (iso, timezone, expected) => {
+    expect(formatDateTime(new Date(iso), 'MMM d, yyyy HH:mm:ss z', timezone)).toBe(expected);
+  });
+});
+
 describe('page time zones', () => {
   it.each([
     ['2026-01-05T00:00:00Z', 'Europe/Stockholm', 'Jan 5, 01:00 UTC+1'],

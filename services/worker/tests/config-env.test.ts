@@ -288,6 +288,10 @@ describe('runChecks with placeholders', () => {
     const stored = JSON.stringify(d.hub.view());
     expect(stored).toContain('${LEXI_IP}');
     expect(stored).not.toContain(LEXI_IP);
+    // The dashboard's check history keeps the failure reason, masked like the incident's.
+    const [failed] = d.hub.view().monitors.sonarr?.checks ?? [];
+    expect(failed?.ok).toBe(false);
+    expect(failed?.error).toContain('${LEXI_IP}');
 
     const logged = logs.join('\n');
     expect(logged).not.toContain(LEXI_IP);

@@ -2,7 +2,7 @@ import { Incidents } from './incidents';
 import type { Sql } from './sql';
 import { parseJson } from './sql';
 import * as z from 'zod/mini';
-import type { LatencySample } from '@flarewatch/shared';
+import { isJsonObject, type LatencySample } from '@flarewatch/shared';
 
 const hourSchema = z.record(z.string(), z.record(z.string(), z.tuple([z.number(), z.string()])));
 const latestSchema = z.record(
@@ -16,6 +16,37 @@ export function parseHour(data: string | null) {
 
 export function parseLatest(data: string | null) {
   return latestSchema.safeParse(parseJson(data)).data ?? {};
+}
+
+/** One recorded check: [time, 1 passed or 0 failed, latency in ms, the failure's reason]. */
+export type CheckEntry = [number, 0 | 1, number] | [number, 0 | 1, number, string];
+
+// A guard, not a schema: every run reads the whole history, and a union of tuples per entry
+// is the slow part of that.
+function isCheckEntry(value: unknown): value is CheckEntry {
+  if (!Array.isArray(value) || (value.length !== 3 && value.length !== 4)) return false;
+  const items: unknown[] = value;
+  const [time, outcome, ping, error] = items;
+  return (
+    typeof time === 'number' &&
+    (outcome === 0 || outcome === 1) &&
+    typeof ping === 'number' &&
+    (value.length === 3 || typeof error === 'string')
+  );
+}
+
+/**
+ * Each check monitor's latest checks, oldest first, as meta.checks holds them. A monitor whose
+ * list holds anything else is left out.
+ */
+export function parseChecks(data: string | null): Record<string, CheckEntry[]> {
+  const value = parseJson(data);
+  if (!isJsonObject(value)) return {};
+  const checks: Record<string, CheckEntry[]> = {};
+  for (const [id, list] of Object.entries(value)) {
+    if (Array.isArray(list) && list.every(isCheckEntry)) checks[id] = list;
+  }
+  return checks;
 }
 
 // Durable Object SQLite has no PRAGMA user_version, so applied steps are rows
@@ -196,6 +227,10 @@ const MIGRATIONS: (string | ((sql: Sql) => void))[][] = [
     `ALTER TABLE incidents ADD COLUMN subscriber_recovered INTEGER NOT NULL DEFAULT 0`,
   ],
   ['ALTER TABLE expiry_alerts ADD COLUMN retry_run INTEGER'],
+  // Each check monitor's latest checks for the dashboard. It rides on the meta row that every
+  // run already writes and every view already reads, so it adds no rows to either. It starts
+  // empty: earlier samples never recorded whether the check passed.
+  [`ALTER TABLE meta ADD COLUMN checks TEXT NOT NULL DEFAULT '{}'`],
 ];
 
 export function migrate(sql: Sql): void {

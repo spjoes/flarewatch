@@ -313,6 +313,31 @@ describe('snapshots', () => {
     }
   });
 
+  it('gives visitors the check history of published monitors only', () => {
+    const withChecks: StatusView = {
+      ...state,
+      monitors: {
+        ...state.monitors,
+        public: {
+          ...state.monitors.public!,
+          checks: [{ time: 120, ok: false, ping: 0, error: 'HTTP 503' }],
+        },
+        hidden: {
+          ...state.monitors.hidden!,
+          checks: [{ time: 120, ok: false, ping: 0, error: 'private check reason' }],
+        },
+      },
+    };
+    const visitor = visitorSnapshot(config, withChecks, maintenances);
+    expect(visitor.state?.monitors.public?.checks).toEqual([
+      { time: 120, ok: false, ping: 0, error: 'HTTP 503' },
+    ]);
+    expect(JSON.stringify(visitor)).not.toContain('private check reason');
+    expect(
+      operatorSnapshot(config, withChecks, maintenances).state?.monitors.hidden?.checks,
+    ).toEqual([{ time: 120, ok: false, ping: 0, error: 'private check reason' }]);
+  });
+
   it('gives visitors the published monitors, their groups and their maintenance', () => {
     const snapshot = visitorSnapshot(config, state, maintenances);
 

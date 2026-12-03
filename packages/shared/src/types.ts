@@ -368,6 +368,20 @@ export type LatencySample = {
   time: number;
 };
 
+/** How many recent checks the dashboard shows for a check monitor. */
+export const CHECK_HISTORY = 60;
+
+/** One check a check run made, as the hub recorded it. */
+export type CheckSample = {
+  /** Unix timestamp (seconds) of the check run. */
+  time: number;
+  ok: boolean;
+  /** Milliseconds; 0 when a failed check got no answer. */
+  ping: number;
+  /** Why it failed, shortened to one line. Absent on a passed check. */
+  error?: string;
+};
+
 /** One monitor as the hub knows it. Down means an open incident. */
 export type MonitorView = {
   status: HeartbeatStatus | 'degraded';
@@ -378,6 +392,11 @@ export type MonitorView = {
   incidents: Incident[];
   latest?: LatencySample;
   heartbeat?: HeartbeatState;
+  /**
+   * A check monitor's latest checks, at most CHECK_HISTORY, oldest first: only checks that ran,
+   * as recorded, from when the hub started keeping them. A skipped run adds nothing.
+   */
+  checks?: CheckSample[];
 };
 
 export type StatusView = {
