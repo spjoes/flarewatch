@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vite-plus/test';
 import type { MonitorView, StatusView } from '@flarewatch/shared';
 import {
   calculateUptimePercent,
+  dayIncidentSpan,
   formatUptimeDisplay,
   generateAggregateDailyStatus,
   generateDailyStatus,
@@ -249,8 +250,7 @@ it('keeps the uptime bar day and percentage on UTC with Asia/Tokyo at 23:30 UTC'
   const day = days.find((item) => item.date.toISOString() === '2026-01-05T00:00:00.000Z');
   expect(day?.downtime).toBe(600_000);
   expect(day?.uptime).toBeCloseTo(99.305556);
-  expect(day?.incidents[0]?.startTime).toBe('08:30');
-  expect(day?.incidents[0]?.endTime).toBe('08:40');
+  expect(day?.incidents[0] && dayIncidentSpan(day.incidents[0])).toBe('08:30 - 08:40');
   expect(days.at(-1)?.downtime).toBe(0);
   expect(calculateUptimePercent('test', state)).toBeCloseTo(99.333333);
 });

@@ -85,10 +85,21 @@ export function formatUptimeDisplay(
 type DayStatus = 'up' | 'down' | 'partial' | 'unknown';
 
 interface DayIncidentDetail {
+  /** When the incident's part began, which may be before this day. */
   startSec: number;
-  startTime: string;
-  endTime: string;
+  /** The part's span within this day, in seconds. A dialog formats them when it opens. */
+  fromSec: number;
+  toSec: number;
   error: string;
+}
+
+/** "08:30 - 08:40", the part of a day an incident took, in the page's time zone. */
+export function dayIncidentSpan(
+  incident: Pick<DayIncidentDetail, 'fromSec' | 'toSec'>,
+  dash = '-',
+) {
+  const time = (sec: number) => formatPageDate(new Date(sec * 1000), 'HH:mm');
+  return `${time(incident.fromSec)} ${dash} ${time(incident.toSec)}`;
 }
 
 export interface AggregatedDayIncident extends DayIncidentDetail {
@@ -194,8 +205,8 @@ export function generateDailyStatus(monitorId: string, state: StatusView): Daily
 
             dayIncidents.push({
               startSec: partStart,
-              startTime: formatPageDate(new Date(clampedStart * 1000), 'HH:mm'),
-              endTime: formatPageDate(new Date(clampedEnd * 1000), 'HH:mm'),
+              fromSec: clampedStart,
+              toSec: clampedEnd,
               error: errorMsg ?? 'Unknown error',
             });
           }

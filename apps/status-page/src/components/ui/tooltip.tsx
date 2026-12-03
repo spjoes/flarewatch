@@ -6,10 +6,10 @@ function TooltipProvider({ delay = 0, ...props }: TooltipPrimitive.Provider.Prop
   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />;
 }
 
-function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
+function Tooltip<Payload>({ ...props }: TooltipPrimitive.Root.Props<Payload>) {
   return (
     <TooltipProvider>
-      <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+      <TooltipPrimitive.Root<Payload> data-slot="tooltip" {...props} />
     </TooltipProvider>
   );
 }
@@ -53,4 +53,11 @@ function TooltipContent({
   );
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };
+/**
+ * One tooltip shared by many triggers: pass the handle to each `TooltipTrigger` with its
+ * `payload`, and to the one `Tooltip`, whose children get the payload of the trigger in use.
+ * A strip of many cells then sets up one tooltip instead of one per cell.
+ */
+const createTooltipHandle = TooltipPrimitive.createHandle;
+
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, createTooltipHandle };

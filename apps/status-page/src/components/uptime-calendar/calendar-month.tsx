@@ -1,7 +1,7 @@
 import { getDateKey, type CalendarMonthGrid } from '@/lib/date';
 import { formatPercent, type AggregatedDayData } from '@/lib/uptime';
 import { cn } from '@/lib/utils';
-import { CalendarDayCell } from './calendar-day-cell';
+import { CalendarDayCell, type DayTooltip } from './calendar-day-cell';
 
 const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -12,6 +12,7 @@ interface CalendarMonthProps {
   dataMap: Map<string, AggregatedDayData>;
   monthIndex: number;
   monthUptime: number | null;
+  tooltip: DayTooltip;
   onDayClick: (data: AggregatedDayData) => void;
 }
 
@@ -21,6 +22,7 @@ export function CalendarMonth({
   dataMap,
   monthIndex,
   monthUptime,
+  tooltip,
   onDayClick,
 }: CalendarMonthProps) {
   return (
@@ -52,6 +54,7 @@ export function CalendarMonth({
                 day={day}
                 data={day ? dataMap.get(getDateKey(day.date)) : undefined}
                 animationDelay={monthIndex * 60 + (weekIndex * 7 + dayIndex) * 4}
+                tooltip={tooltip}
                 onClick={onDayClick}
               />
             ))}

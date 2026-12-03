@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Card } from '@/components/ui/card';
+import { createTooltipHandle } from '@/components/ui/tooltip';
 import type { PublicMonitor } from '@/lib/public-view';
 import type { StatusView } from '@flarewatch/shared';
 import { generateAggregateDailyStatus, type AggregatedDayData } from '@/lib/uptime';
 import { generateCalendarGrids, getDateKey } from '@/lib/date';
 import { CalendarMonth } from './calendar-month';
+import { CalendarDayTooltip, type DayTip } from './calendar-day-cell';
 import { CalendarDayModal } from './calendar-day-modal';
 import { CalendarLegend } from './calendar-legend';
 
@@ -43,6 +45,8 @@ function getMonthUptimes(
 
 export function UptimeCalendar({ monitors, state, selectedMonth }: UptimeCalendarProps) {
   const [selectedDay, setSelectedDay] = useState<AggregatedDayData | null>(null);
+  // One tooltip for every day cell: one per cell made History slow to render.
+  const [tooltip] = useState(() => createTooltipHandle<DayTip>());
 
   const ids = monitors.map((m) => m.id);
   const nameMap = new Map(monitors.map((m) => [m.id, m.name]));
@@ -88,11 +92,13 @@ export function UptimeCalendar({ monitors, state, selectedMonth }: UptimeCalenda
                 dataMap={dataMap}
                 monthIndex={i}
                 monthUptime={monthUptimes.get(grid.yearMonth) ?? null}
+                tooltip={tooltip}
                 onDayClick={handleDayClick}
               />
             ))}
           </div>
 
+          <CalendarDayTooltip tooltip={tooltip} />
           <CalendarLegend />
         </div>
       </Card>

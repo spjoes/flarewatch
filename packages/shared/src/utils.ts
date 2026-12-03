@@ -64,18 +64,33 @@ export type DatePattern =
   | 'MMM d, HH:mm z'
   | 'iso';
 
+const zoneParts = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * One formatter per zone, made on first use. Building an Intl.DateTimeFormat costs about 100
+ * times what formatting with one does, and a page formats hundreds of dates per render.
+ */
+function zonePartsFormat(timezone: string): Intl.DateTimeFormat {
+  let format = zoneParts.get(timezone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+    });
+    zoneParts.set(timezone, format);
+  }
+  return format;
+}
+
 /** Numeric zone parts only: build the text here so SSR never uses localized strings. */
 export function formatDateTime(date: Date, pattern: DatePattern, timezone = 'UTC'): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  }).formatToParts(date);
+  const parts = zonePartsFormat(timezone).formatToParts(date);
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((item) => item.type === type)?.value);
   const year = part('year');

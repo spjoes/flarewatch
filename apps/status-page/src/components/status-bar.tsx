@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Tooltip, TooltipContent } from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, createTooltipHandle } from '@/components/ui/tooltip';
 import { BarCell } from '@/components/ui/status-cell';
 import {
   Dialog,
@@ -11,45 +11,50 @@ import {
 import { Button } from '@/components/ui/button';
 import { IconX } from '@tabler/icons-react';
 import type { StatusView } from '@flarewatch/shared';
-import { formatPercent, generateDailyStatus, type DailyStatusData } from '@/lib/uptime';
+import {
+  dayIncidentSpan,
+  formatPercent,
+  generateDailyStatus,
+  type DailyStatusData,
+} from '@/lib/uptime';
 import { formatUtc, formatDuration } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { useContainerWidth } from '@/lib/hooks/use-container-width';
 import { STATUS_BAR } from '@/lib/constants';
 
+/** What a day's tooltip says. The strip shares one tooltip, and each day passes its own text. */
+type DayTip = { title: string; detail?: string };
+
+type DayTooltip = ReturnType<typeof createTooltipHandle<DayTip>>;
+
 interface StatusBarSegmentProps {
   day: DailyStatusData;
   isMobile: boolean;
+  tooltip: DayTooltip;
   onClick: (day: DailyStatusData) => void;
 }
 
-function StatusBarSegment({ day, isMobile, onClick }: StatusBarSegmentProps) {
+function StatusBarSegment({ day, isMobile, tooltip, onClick }: StatusBarSegmentProps) {
+  const date = formatUtc(day.date, 'MMM d, yyyy');
+  const known = day.status !== 'unknown';
+  const tip: DayTip = {
+    title: known ? `${formatPercent(day.uptime, 2)} at ${date}` : 'No data',
+    ...(day.downtime > 0 && {
+      detail: `Down for ${formatDuration(day.downtime)} (click for detail)`,
+    }),
+  };
   return (
-    <Tooltip>
-      <BarCell
-        aria-label={
-          day.status === 'unknown'
-            ? `No data for ${formatUtc(day.date, 'MMM d, yyyy')}`
-            : `${formatPercent(day.uptime, 2)} uptime on ${formatUtc(day.date, 'MMM d, yyyy')}`
-        }
-        status={day.status}
-        interactive={day.downtime > 0}
-        className={cn('h-6', isMobile ? 'w-2.5 shrink-0' : 'min-w-0 flex-1')}
-        onClick={() => onClick(day)}
-      />
-      <TooltipContent side="top">
-        <div className="font-medium">
-          {day.status === 'unknown'
-            ? 'No data'
-            : `${formatPercent(day.uptime, 2)} at ${formatUtc(day.date, 'MMM d, yyyy')}`}
-        </div>
-        {day.downtime > 0 && (
-          <div className="text-muted-foreground">
-            {`Down for ${formatDuration(day.downtime)} (click for detail)`}
-          </div>
-        )}
-      </TooltipContent>
-    </Tooltip>
+    <BarCell
+      handle={tooltip}
+      payload={tip}
+      aria-label={
+        known ? `${formatPercent(day.uptime, 2)} uptime on ${date}` : `No data for ${date}`
+      }
+      status={day.status}
+      interactive={day.downtime > 0}
+      className={cn('h-6', isMobile ? 'w-2.5 shrink-0' : 'min-w-0 flex-1')}
+      onClick={() => onClick(day)}
+    />
   );
 }
 
@@ -61,6 +66,8 @@ interface StatusBarProps {
 
 export function StatusBar({ monitorId, monitorName, state }: StatusBarProps) {
   const [selectedDay, setSelectedDay] = useState<DailyStatusData | null>(null);
+  // One tooltip for all 90 days: one per day made the monitor page slow to render.
+  const [tooltip] = useState(() => createTooltipHandle<DayTip>());
   const dailyStatus = generateDailyStatus(monitorId, state);
 
   const { ref, width, isReady } = useContainerWidth();
@@ -85,6 +92,7 @@ export function StatusBar({ monitorId, monitorName, state }: StatusBarProps) {
             key={day.date.toISOString()}
             day={day}
             isMobile={false}
+            tooltip={tooltip}
             onClick={handleDayClick}
           />
         ))}
@@ -96,10 +104,22 @@ export function StatusBar({ monitorId, monitorName, state }: StatusBarProps) {
             key={day.date.toISOString()}
             day={day}
             isMobile={true}
+            tooltip={tooltip}
             onClick={handleDayClick}
           />
         ))}
       </div>
+
+      <Tooltip handle={tooltip}>
+        {({ payload }) =>
+          payload && (
+            <TooltipContent side="top">
+              <div className="font-medium">{payload.title}</div>
+              {payload.detail && <div className="text-muted-foreground">{payload.detail}</div>}
+            </TooltipContent>
+          )
+        }
+      </Tooltip>
 
       <Dialog open={!!selectedDay} onOpenChange={(open) => !open && setSelectedDay(null)}>
         <DialogContent>
@@ -122,11 +142,11 @@ export function StatusBar({ monitorId, monitorName, state }: StatusBarProps) {
           <div className="space-y-2">
             {selectedDay?.incidents.map((incident) => (
               <div
-                key={`${incident.startTime}-${incident.endTime}`}
+                key={`${incident.fromSec}-${incident.toSec}`}
                 className="rounded-md border border-border p-3 text-sm"
               >
                 <div className="font-mono text-xs text-muted-foreground mb-1">
-                  [{incident.startTime} - {incident.endTime}]
+                  [{dayIncidentSpan(incident)}]
                 </div>
                 <div className="text-foreground">{incident.error}</div>
               </div>

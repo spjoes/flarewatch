@@ -10,7 +10,12 @@ import { Button } from '@/components/ui/button';
 import { IconX } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { formatUtc } from '@/lib/date';
-import { formatPercent, type AggregatedDayData, type AggregatedDayIncident } from '@/lib/uptime';
+import {
+  dayIncidentSpan,
+  formatPercent,
+  type AggregatedDayData,
+  type AggregatedDayIncident,
+} from '@/lib/uptime';
 import { STATUS_COLORS } from '@/lib/constants';
 
 function groupByMonitor(incidents: AggregatedDayIncident[]): Map<string, AggregatedDayIncident[]> {
@@ -75,7 +80,7 @@ export function CalendarDayModal({ data, open, onOpenChange }: CalendarDayModalP
                   >
                     <div className="flex items-start justify-between gap-3">
                       <span className="font-mono text-2xs text-muted-foreground whitespace-nowrap">
-                        [{incident.startTime} – {incident.endTime}]
+                        [{dayIncidentSpan(incident, '–')}]
                       </span>
                       <span className="text-sm text-foreground text-right">{incident.error}</span>
                     </div>
