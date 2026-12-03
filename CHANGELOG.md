@@ -14,6 +14,7 @@ All notable changes to FlareWatch will be documented in this file.
 
 ### Changed
 
+- Status pages render with much less CPU, to stay inside the Workers Free plan's 10 ms per request: on a 7-monitor page, measured locally, a monitor page went from about 21 to 6 ms and History from about 25 to 5 ms. Dates are formatted without building a formatter per call, each day strip shares one tooltip, and a day's incident times are formatted when its dialog opens. The response time chart draws more than 120 samples with straight segments, which look the same at that density. The announcement and maintenance editors load the first time an operator opens one, so the first open can take a moment.
 - An alert with no target to show, such as a summary or a heartbeat without a `link` URL, no longer ends with an empty line or starts its footer with `•` in the Slack, Teams, Mattermost, Rocket.Chat, Google Chat, Matrix, ntfy, Gotify, Pushover and Resend templates and in Cloudflare Email alerts.
 
 - A config field that does not resolve placeholders, such as a monitor's `name` or `tooltip`, fails the config check when it holds `${NAME}`. A malformed `${` in a resolved field, such as a webhook `payload` or a monitor `body`, fails it too. Write `$${` for a literal `${`.
