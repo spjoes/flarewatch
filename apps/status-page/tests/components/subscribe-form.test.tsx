@@ -45,7 +45,12 @@ function renderHeader({
   const view = render(
     <QueryClientProvider client={client}>
       <RouterContextProvider router={router}>
-        <Header subscribers={subscribers} session={session} visitorView={visitorView} />
+        <Header
+          subscribers={subscribers}
+          session={session}
+          visitorView={visitorView}
+          showSignIn={false}
+        />
       </RouterContextProvider>
     </QueryClientProvider>,
   );

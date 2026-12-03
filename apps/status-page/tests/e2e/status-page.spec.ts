@@ -134,11 +134,12 @@ test('seeded dashboard matches monitor data and supports collapse interactions',
   await expect(page).toHaveTitle(/FlareWatch/);
   await expect(page.getByRole('banner').getByRole('link', { name: /FlareWatch/ })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  await expect(nav.getByRole('link')).toHaveText(['History']);
+  await expect(nav.getByRole('link')).toHaveText(['History', 'Sign in']);
   await expect(nav.getByRole('link', { name: 'History' })).not.toHaveAttribute('aria-current');
-  await expect(
-    page.getByRole('contentinfo').getByRole('link', { name: 'GitHub', exact: true }),
-  ).toHaveAttribute('href', 'https://github.com/saminnet/flarewatch');
+  // No footer: the theme button sits in the header, and nothing says what powers the page.
+  await expect(page.getByRole('contentinfo')).toHaveCount(0);
+  await expect(page.getByText(/Powered by/i)).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: 'System' })).toBeVisible();
   await expect(
     page.getByRole('heading', { name: /Some systems are down \(3 out of 12\)/i }),
   ).toBeVisible();

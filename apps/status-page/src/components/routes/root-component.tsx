@@ -7,7 +7,6 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 import { Header } from '@/components/header';
-import { Footer } from '@/components/footer';
 import { VisitorViewBar } from '@/components/visitor-view-bar';
 import { getThemeInitScript } from '@/lib/theme-server';
 import { useAccountSync } from '@/lib/hooks/use-account-sync';
@@ -65,18 +64,14 @@ export function RootComponent() {
               subscribers={subscribers}
               session={session}
               visitorView={visitorView}
+              theme={theme}
+              showSignIn={session.viewer === 'visitor' && session.canSignIn}
             />
             {visitorView && <VisitorViewBar />}
 
             <main id="main-content" className="flex-1">
               <Outlet />
             </main>
-
-            <Footer
-              config={statusPage}
-              theme={theme}
-              showSignIn={session.viewer === 'visitor' && session.canSignIn}
-            />
           </>
         ) : (
           <Outlet />

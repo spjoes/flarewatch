@@ -3,9 +3,11 @@ import { IconFlame, IconHistory } from '@tabler/icons-react';
 import type { PageConfig } from '@flarewatch/shared';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { SubscribeMenu } from '@/components/subscribe-form';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { UserMenu } from '@/components/user-menu';
 import type { SubscriberSettings } from '@/lib/config';
 import type { Session } from '@/lib/session';
+import type { ThemePreference } from '@/lib/theme-server';
 import { cn } from '@/lib/utils';
 
 interface HeaderProps {
@@ -13,9 +15,19 @@ interface HeaderProps {
   subscribers: SubscriberSettings;
   session: Session;
   visitorView: boolean;
+  theme?: ThemePreference;
+  /** A visitor who can sign in gets the link here; the page has no footer. */
+  showSignIn: boolean;
 }
 
-export function Header({ config, subscribers, session, visitorView }: HeaderProps) {
+export function Header({
+  config,
+  subscribers,
+  session,
+  visitorView,
+  theme = 'system',
+  showSignIn,
+}: HeaderProps) {
   const audience = visitorView ? 'visitor' : session.viewer;
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-sm">
@@ -31,35 +43,46 @@ export function Header({ config, subscribers, session, visitorView }: HeaderProp
           </span>
         </Link>
 
-        {session.privateOnly && session.viewer === 'visitor' ? null : (
-          <nav
-            className="flex shrink-0 items-center gap-1 text-muted-foreground"
-            aria-label="Main navigation"
-          >
-            {subscribers.enabled && audience === 'visitor' && (
-              <SubscribeMenu siteKey={subscribers.siteKey} />
-            )}
-
-            <Link
-              to="/history"
-              className={cn(
-                buttonVariants({ variant: 'ghost', size: 'sm' }),
-                'aria-[current=page]:bg-muted aria-[current=page]:text-foreground',
-              )}
+        <div className="flex shrink-0 items-center gap-1">
+          {session.privateOnly && session.viewer === 'visitor' ? null : (
+            <nav
+              className="flex shrink-0 items-center gap-1 text-muted-foreground"
+              aria-label="Main navigation"
             >
-              <IconHistory />
-              <span className="max-sm:sr-only">History</span>
-            </Link>
+              {subscribers.enabled && audience === 'visitor' && (
+                <SubscribeMenu siteKey={subscribers.siteKey} />
+              )}
 
-            {session.viewer !== 'visitor' && (
-              <UserMenu
-                session={session}
-                visitorView={visitorView}
-                subscribers={subscribers.enabled}
-              />
-            )}
-          </nav>
-        )}
+              <Link
+                to="/history"
+                className={cn(
+                  buttonVariants({ variant: 'ghost', size: 'sm' }),
+                  'aria-[current=page]:bg-muted aria-[current=page]:text-foreground',
+                )}
+              >
+                <IconHistory />
+                <span className="max-sm:sr-only">History</span>
+              </Link>
+
+              {showSignIn && (
+                <Link to="/login" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                  Sign in
+                </Link>
+              )}
+
+              {session.viewer !== 'visitor' && (
+                <UserMenu
+                  session={session}
+                  visitorView={visitorView}
+                  subscribers={subscribers.enabled}
+                />
+              )}
+            </nav>
+          )}
+          <span className="flex size-8 items-center justify-center">
+            <ThemeToggle initialTheme={theme} />
+          </span>
+        </div>
       </div>
     </header>
   );
