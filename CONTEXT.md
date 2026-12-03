@@ -81,6 +81,10 @@ _Avoid_: Manual check, test run
 **Check run**:
 One scheduled pass over every configured monitor, once a minute.
 
+**Check history**:
+A check monitor's latest 60 checks, as the dashboard row shows them: one bar per check that ran. Not the 90-day daily bars on the monitor page.
+_Avoid_: Uptime bars, heartbeat strip, run strip
+
 **Run budget**:
 The deadline and spare subrequests one check run shares. A fallback, a confirmation or an extra Globalping poll runs only while some are left.
 

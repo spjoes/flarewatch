@@ -58,6 +58,7 @@ export type DatePattern =
   | 'HH:mm'
   | 'z'
   | 'MMM d, yyyy HH:mm z'
+  | 'MMM d, yyyy HH:mm:ss z'
   | 'MMM d, HH:mm'
   | 'HH:mm z'
   | 'MMM d, HH:mm z'
@@ -108,6 +109,7 @@ export function formatDateTime(date: Date, pattern: DatePattern, timezone = 'UTC
     'HH:mm': time,
     z: zone,
     'MMM d, yyyy HH:mm z': `${shortMonth} ${day}, ${year} ${time} ${zone}`,
+    'MMM d, yyyy HH:mm:ss z': `${shortMonth} ${day}, ${year} ${time}:${pad(second)} ${zone}`,
     'MMM d, HH:mm': short,
     'HH:mm z': `${time} ${zone}`,
     'MMM d, HH:mm z': `${short} ${zone}`,

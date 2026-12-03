@@ -377,7 +377,7 @@ const privateHeartbeat = {
   name: 'Internal Vault Backup',
 } as const;
 
-test('rows show the last 90 days, or 30 on a phone, and still open the monitor page', async ({
+test('rows show the last 60 checks, or 30 on a phone, and still open the monitor page', async ({
   page,
 }) => {
   const docsRow = monitorRow(page, 'Cloudflare Docs');
@@ -389,27 +389,47 @@ test('rows show the last 90 days, or 30 on a phone, and still open the monitor p
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/');
-  await expect(cells.filter({ visible: true })).toHaveCount(90);
+  await expect(cells.filter({ visible: true })).toHaveCount(60);
+  await expect(docsRow.locator('[data-slot="row-bars"] > .bg-status-operational')).toHaveCount(60);
   await expect(
-    page.getByRole('link', { name: /^Cloudflare Docs, .*, no downtime in the last 90 days$/ }),
+    page.getByRole('link', { name: /^Cloudflare Docs, .*, all of the last 60 checks passed$/ }),
   ).toBeVisible();
   await expect(
     page.getByRole('link', {
-      name: /^Cloudflare Status API, .*, downtime on [12] of the last 90 days$/,
+      name: /^Cloudflare Status API, .*, 60 of the last 60 checks failed$/,
     }),
   ).toBeVisible();
+
+  // A shorter history is padded with grey on the left, never filled in.
+  const traceStrip = monitorRow(page, '1.1.1.1 Trace').locator('[data-slot="row-bars"]');
+  await expect(traceStrip.locator('> span[data-blank]')).toHaveCount(40);
+  await expect(traceStrip.locator('> span[data-check]')).toHaveCount(20);
+  await expect(traceStrip.locator('> span').first()).toHaveClass(/bg-status-unknown-bg/);
+  await expect(traceStrip.locator('> span').last()).toHaveClass(/bg-status-operational/);
+
+  // A check's detail shows on hover: status, time to the second, latency and the reason. A
+  // hover before hydration shows nothing, so it is tried again until the page has hydrated.
+  const newestFailure = monitorRow(page, 'Cloudflare Status API')
+    .locator('[data-slot="row-bars"] > span[data-check]')
+    .last();
+  const detail = page.locator('[data-slot="tooltip-content"]');
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await newestFailure.hover();
+    await expect(detail).toContainText('Synthetic E2E outage', { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(detail).toContainText('No response');
+  await expect(detail).toContainText(/^Down · \w{3} \d{1,2}, \d{4} \d{2}:\d{2}:\d{2} /);
+  await page.mouse.move(0, 0);
   await expect(
     monitorRow(page, 'Nightly Compactor').locator('[data-slot="row-bars"] > span'),
   ).toHaveCount(90);
   // A job that never ran has no history to show.
   await expect(monitorRow(page, 'Weekly Prune').locator('[data-slot="row-bars"]')).toHaveCount(0);
 
-  // The strip is not a target of its own: a click on it lands on the row link.
-  const strip = docsRow.locator('[data-slot="row-bars"]');
-  await strip.scrollIntoViewIfNeeded();
-  const box = await strip.boundingBox();
-  if (!box) throw new Error('row strip has no box');
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  // A click on the strip opens the monitor page, as anywhere else on the row. click() checks
+  // the strip itself takes it: the sticky header can cover a row scrolled to the top.
+  await docsRow.locator('[data-slot="row-bars"]').click();
   await expect(page).toHaveURL(/\/monitors\/demo_cloudflare_docs$/);
 });
 
@@ -601,6 +621,8 @@ test('private monitor never appears to visitors but shows to the operator with a
   expect(homeHtml).not.toContain(privateHeartbeat.id);
   expect(homeHtml).not.toContain(privateHeartbeat.name);
   expect(homeHtml).not.toContain(privateMonitor.maintenance);
+  // Its check history fails with a reason of its own; none of it reaches a visitor.
+  expect(homeHtml).not.toContain('Synthetic private outage');
   await page.goto('/');
   await expect(page.getByText('8 up / 1 late / 3 down')).toBeVisible();
   await expect(page.getByText('4 down')).toHaveCount(0);

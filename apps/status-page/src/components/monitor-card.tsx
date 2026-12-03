@@ -23,7 +23,7 @@ import { deriveHeartbeat, type HeartbeatView } from '@/lib/heartbeat';
 import { monitorState, type MonitorState } from '@/lib/monitor-state';
 import { formatColoLabel } from '@/lib/cf-colos';
 import { formatCadence, formatDuration } from '@/lib/date';
-import { formatUptimeDisplay, generateDailyStatus } from '@/lib/uptime';
+import { formatUptimeDisplay } from '@/lib/uptime';
 import { LatencyChart } from '@/components/latency-chart';
 import { cn } from '@/lib/utils';
 
@@ -550,7 +550,7 @@ function MonitorSummary({
 /** One line in the monitor list; the whole row opens the monitor's page. */
 export function MonitorRow({ monitor, state, maintenances, nowMs, operator }: MonitorViewProps) {
   const heartbeat = deriveHeartbeat(monitor, state);
-  const days = generateDailyStatus(monitor.id, state);
+  const checks = state.monitors[monitor.id]?.checks ?? [];
   return (
     <div
       data-slot="monitor-row"
@@ -563,9 +563,9 @@ export function MonitorRow({ monitor, state, maintenances, nowMs, operator }: Mo
         nowMs={nowMs}
         operator={operator}
         detail={false}
-        history={barsSummary(days, heartbeat)}
+        history={barsSummary(checks, heartbeat)}
       />
-      <RowBars days={days} heartbeat={heartbeat} />
+      <RowBars monitorId={monitor.id} checks={checks} heartbeat={heartbeat} />
     </div>
   );
 }

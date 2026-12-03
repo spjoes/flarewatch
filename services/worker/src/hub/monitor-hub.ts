@@ -22,6 +22,8 @@ import {
   type HeartbeatMonitor,
   type HeartbeatState,
   type LatencySample,
+  type CheckSample,
+  CHECK_HISTORY,
   type MonitorTarget,
   type Monitor,
   type MonitorView,
@@ -46,7 +48,7 @@ import {
 } from './alerts';
 import { applyPing, evaluateHeartbeat, withMisses, type PingKind } from './heartbeat';
 import { Incidents, type IncidentUpdate } from './incidents';
-import { migrate, parseHour, parseLatest } from './schema';
+import { migrate, parseChecks, parseHour, parseLatest, type CheckEntry } from './schema';
 import { durableObjectSql, parseJson, ROW_BYTES, setMeta, type Sql, utf8Bytes } from './sql';
 
 /** How long History keeps closed incidents and ended maintenance windows. */
@@ -73,6 +75,71 @@ type MonitorRow = {
 
 /** One check run's samples: monitor id to [latency, location]. */
 type Samples = Record<string, [number, string]>;
+
+/** Characters a failure reason keeps in the check history. */
+export const CHECK_ERROR_CHARS = 120;
+
+/** A failure reason as the check history keeps it: one line, no control characters, short. */
+export function checkErrorText(error: string): string {
+  const visible = Array.from(error, (char) => {
+    const code = char.codePointAt(0) ?? 0;
+    return code < 0x20 || code === 0x7f ? ' ' : char;
+  }).join('');
+  const chars = Array.from(visible.replace(/\s+/g, ' ').trim());
+  return chars.length > CHECK_ERROR_CHARS
+    ? `${chars.slice(0, CHECK_ERROR_CHARS - 1).join('')}…`
+    : chars.join('');
+}
+
+function checkEntry(time: number, result: CheckResult): CheckEntry {
+  const ping = result.latency ?? 0;
+  return result.ok ? [time, 1, ping] : [time, 0, ping, checkErrorText(result.error)];
+}
+
+/**
+ * Bytes meta.checks may take: well inside the row, which also holds every monitor's latest
+ * sample. A full history without reasons is about 1.3 KB a monitor.
+ */
+export const CHECK_HISTORY_BYTES = 1_000_000;
+
+/**
+ * The check histories as JSON within CHECK_HISTORY_BYTES. Past it, reasons go first, oldest
+ * first, since a failed check without its reason still shows as failed; then the oldest checks.
+ */
+export function fitChecks(checks: Record<string, CheckEntry[]>): string {
+  const json = JSON.stringify(checks);
+  // Bytes over budget, counted down as parts go, so the JSON is built once more, not per step.
+  let over = utf8Bytes(json) - CHECK_HISTORY_BYTES;
+  if (over <= 0) return json;
+  const lists = Object.values(checks);
+  for (let position = 0; position < CHECK_HISTORY && over > 0; position++) {
+    for (const list of lists) {
+      const entry = list[position];
+      if (entry?.length !== 4) continue;
+      over -= utf8Bytes(JSON.stringify(entry[3])) + 1;
+      list[position] = [entry[0], entry[1], entry[2]];
+    }
+  }
+  let drop = 0;
+  for (; drop < CHECK_HISTORY && over > 0; drop++) {
+    for (const list of lists) {
+      const entry = list[drop];
+      if (entry) over -= utf8Bytes(JSON.stringify(entry)) + 1;
+    }
+  }
+  const fit = (dropped: number) =>
+    JSON.stringify(
+      Object.fromEntries(Object.entries(checks).map(([id, list]) => [id, list.slice(dropped)])),
+    );
+  let result = fit(drop);
+  // The count above is exact but for a comma a list may not have; one more check settles it.
+  while (utf8Bytes(result) > CHECK_HISTORY_BYTES && drop < CHECK_HISTORY) result = fit(++drop);
+  return result;
+}
+
+function checkSample([time, ok, ping, error]: CheckEntry): CheckSample {
+  return { time, ok: ok === 1, ping, ...(error !== undefined && { error }) };
+}
 
 function readHeartbeat(row: MonitorRow | undefined): HeartbeatState | null {
   return row?.heartbeat ? parseHeartbeatState(parseJson(row.heartbeat)) : null;
@@ -122,9 +189,12 @@ export class MonitorHub extends DurableObject<Env> {
     page?: Pick<PageConfig, 'subscribers' | 'visibility'>,
   ): { updates: IncidentUpdate[]; alerts: Alert[] } {
     return this.sql.transaction(() => {
-      const [last] = this.sql.exec<{ value: string; runs: number; latest: string }>(
-        "SELECT value, runs, latest FROM meta WHERE key = 'last_update'",
-      );
+      const [last] = this.sql.exec<{
+        value: string;
+        runs: number;
+        latest: string;
+        checks: string;
+      }>("SELECT value, runs, latest, checks FROM meta WHERE key = 'last_update'");
       // A run that outlasted a later one would put older results over newer ones.
       if (last && now < Number(last.value)) return { updates: [], alerts: [] };
       if (page) {
@@ -157,6 +227,7 @@ export class MonitorHub extends DurableObject<Env> {
       const open = this.incidents.open();
       const updates: IncidentUpdate[] = [];
       const samples: Samples = {};
+      const checked = new Map<string, CheckEntry>();
       const latest = new Map(Object.entries(parseLatest(last?.latest ?? null)));
       const warningAlerts: Alert[] = [];
       const warnings = new Map([...rows].map(([id, row]) => [id, parseWarning(row.warning)]));
@@ -223,6 +294,7 @@ export class MonitorHub extends DurableObject<Env> {
             };
           }
         }
+        if (monitor.method !== 'HEARTBEAT') checked.set(monitor.id, checkEntry(now, result));
         const warningJson = warning ? JSON.stringify(warning) : null;
         if (warningJson !== (row?.warning ?? null))
           this.sql.exec('UPDATE monitors SET warning = ? WHERE id = ?', warningJson, monitor.id);
@@ -339,9 +411,24 @@ export class MonitorHub extends DurableObject<Env> {
           this.sql.exec('DELETE FROM maintenances WHERE id = ?', maintenance.id);
         }
       }
+      // Each configured check monitor's latest checks, this run's appended. A monitor that was
+      // not due keeps its list as it was, and one that left the config drops out.
+      const history = parseChecks(last?.checks ?? null);
+      const checks = Object.fromEntries(
+        records.flatMap(({ monitor }) => {
+          if (monitor.method === 'HEARTBEAT') return [];
+          const own = Object.prototype.hasOwnProperty.call(history, monitor.id)
+            ? (history[monitor.id] ?? [])
+            : [];
+          const entry = checked.get(monitor.id);
+          const list = (entry ? [...own, entry] : own).slice(-CHECK_HISTORY);
+          return list.length > 0 ? [[monitor.id, list]] : [];
+        }),
+      );
       this.sql.exec(
-        `INSERT INTO meta (key, value, runs, latest) VALUES ('last_update', ?, ?, ?)
-         ON CONFLICT (key) DO UPDATE SET value = excluded.value, runs = excluded.runs, latest = excluded.latest`,
+        `INSERT INTO meta (key, value, runs, latest, checks) VALUES ('last_update', ?, ?, ?, ?)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value, runs = excluded.runs,
+           latest = excluded.latest, checks = excluded.checks`,
         String(now),
         run,
         JSON.stringify(
@@ -352,6 +439,7 @@ export class MonitorHub extends DurableObject<Env> {
             }),
           ),
         ),
+        fitChecks(checks),
       );
       const alerts = policy
         ? this.alerts.decide(
@@ -497,11 +585,12 @@ export class MonitorHub extends DurableObject<Env> {
   }
 
   view(): HubView {
-    const [meta] = this.sql.exec<{ value: string; latest: string }>(
-      "SELECT value, latest FROM meta WHERE key = 'last_update'",
+    const [meta] = this.sql.exec<{ value: string; latest: string; checks: string }>(
+      "SELECT value, latest, checks FROM meta WHERE key = 'last_update'",
     );
     const incidents = this.incidents.byMonitor();
     const latest = parseLatest(meta?.latest ?? null);
+    const history = parseChecks(meta?.checks ?? null);
 
     const monitors: Record<string, MonitorView> = {};
     for (const row of this.sql.exec<MonitorRow>(
@@ -514,6 +603,10 @@ export class MonitorHub extends DurableObject<Env> {
         : undefined;
       const down = list[list.length - 1]?.end === undefined && list.length > 0;
       const warning = parseWarning(row.warning);
+      const recent =
+        !heartbeat && Object.prototype.hasOwnProperty.call(history, row.id)
+          ? history[row.id]
+          : undefined;
       monitors[row.id] = {
         status: down ? 'down' : (heartbeat?.status ?? (warning ? 'degraded' : 'up')),
         ...(warning && { warning: warning.text }),
@@ -521,6 +614,7 @@ export class MonitorHub extends DurableObject<Env> {
         ...(row.started_at !== null && { startedAt: row.started_at }),
         ...(sample && { latest: sample }),
         ...(heartbeat && { heartbeat }),
+        ...(recent && recent.length > 0 && { checks: recent.map(checkSample) }),
       };
     }
 

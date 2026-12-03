@@ -10,6 +10,8 @@ All notable changes to FlareWatch will be documented in this file.
 - The deploy workflow uploads the GitHub secrets that the config's placeholders name, and no others, to the monitor Worker with each deploy (`wrangler deploy --secrets-file`). Adding a variable needs no workflow change. Secrets set on the Worker directly are kept.
 - `hideAlertTarget: true` on a monitor leaves its target out of every alert: all templates, Cloudflare Email alerts and summaries, for down, still-down, reminder, error-change, recovery and expiry alerts. Discord drops its Target field. The check still uses the target, and `link` still sets the status page link. Off by default. See [Hide the target](docs/alerts.md#hide-the-target).
 
+- The dashboard shows each check monitor's latest 60 checks, one bar each, instead of 90 days of daily bars. Pointing at a bar shows the check's time, status, latency and failure reason. The monitor page keeps its 90 daily bars, and uptime percentages are unchanged. The hub keeps the history on the row each check run already writes and each page view already reads, so it adds no Durable Object rows. Bars start with the first check run after upgrading. See [Check history](docs/status-page.md#check-history).
+
 ### Changed
 
 - An alert with no target to show, such as a summary or a heartbeat without a `link` URL, no longer ends with an empty line or starts its footer with `•` in the Slack, Teams, Mattermost, Rocket.Chat, Google Chat, Matrix, ntfy, Gotify, Pushover and Resend templates and in Cloudflare Email alerts.

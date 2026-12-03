@@ -1,6 +1,6 @@
 import { cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { HeartbeatRun, HeartbeatState, Maintenance } from '@flarewatch/shared';
+import type { CheckSample, HeartbeatRun, HeartbeatState, Maintenance } from '@flarewatch/shared';
 import { formatUtcShort, isJsonObject } from '@flarewatch/shared/utils';
 import type { HubFixture } from '@flarewatch/shared/testing/hub-fixture';
 import { privateMonitor } from '../tests/e2e/config/worker.ts';
@@ -180,6 +180,15 @@ const latency = (base: number, loc: string) =>
     time: nowSec - (11 - index) * 10 * MINUTE_SECONDS,
   }));
 
+/** One check a minute up to now, as the dashboard's strip shows them; `failing` gives the reason. */
+const checks = (count: number, base: number, failing?: string): CheckSample[] =>
+  Array.from({ length: count }, (_, index) => ({
+    time: nowSec - (count - 1 - index) * MINUTE_SECONDS,
+    ok: failing === undefined,
+    ping: failing === undefined ? base + ((index * 7) % 23) : 0,
+    ...(failing !== undefined && { error: failing }),
+  }));
+
 const maintenances: Maintenance[] = [
   {
     id: 'e2e-active-maintenance',
@@ -246,6 +255,17 @@ const fixture: HubFixture = {
     demo_one_dns_trace: latency(12, 'ZRH'),
     demo_github_status: latency(95, 'IAD'),
     [privateMonitor.id]: latency(88, 'FRA'),
+  },
+  checks: {
+    demo_example: checks(60, 42),
+    demo_cloudflare_trace: checks(60, 18),
+    // The outage the incidents list has open: every check in the strip failed.
+    demo_cloudflare_status: checks(60, 210, 'Synthetic E2E outage'),
+    demo_cloudflare_docs: checks(60, 28),
+    // A hub upgraded 20 minutes ago has 20 checks to show.
+    demo_one_dns_trace: checks(20, 12),
+    demo_github_status: checks(60, 95),
+    [privateMonitor.id]: checks(60, 88, 'Synthetic private outage'),
   },
   heartbeats: heartbeatState,
   maintenances,

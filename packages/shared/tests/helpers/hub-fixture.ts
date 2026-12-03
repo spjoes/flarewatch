@@ -1,5 +1,6 @@
 import type {
   Announcement,
+  CheckSample,
   HeartbeatState,
   Incident,
   LatencySample,
@@ -12,6 +13,8 @@ export type HubFixture = {
   startedAt: Record<string, number>;
   incidents: Record<string, Incident[]>;
   latency: Record<string, LatencySample[]>;
+  /** Each check monitor's latest checks, oldest first. */
+  checks: Record<string, CheckSample[]>;
   heartbeats: Record<string, HeartbeatState>;
   maintenances: Maintenance[];
   announcements: Announcement[];

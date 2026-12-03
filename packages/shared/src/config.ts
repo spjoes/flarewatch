@@ -698,6 +698,13 @@ const incidentSchema = z.object({
 
 const latencySampleSchema = z.object({ loc: z.string(), ping: z.number(), time: z.number() });
 
+const checkSampleSchema = z.object({
+  time: z.number(),
+  ok: z.boolean(),
+  ping: z.number(),
+  error: z.exactOptional(z.string()),
+});
+
 const viewMonitorsSchema = z.record(
   z.string(),
   z.object({
@@ -707,6 +714,7 @@ const viewMonitorsSchema = z.record(
     incidents: z.array(incidentSchema),
     latest: z.exactOptional(latencySampleSchema),
     heartbeat: z.exactOptional(heartbeatStateSchema),
+    checks: z.exactOptional(z.array(checkSampleSchema)),
   }),
 );
 

@@ -43,6 +43,11 @@ export function formatPageTime(seconds: number): string {
   return formatUtcShort(seconds, pageZone.timezone);
 }
 
+/** The full moment, to the second, such as "Dec 2, 2026 21:03:00 UTC", in the page zone. */
+export function formatPageTimestamp(seconds: number): string {
+  return formatDateTime(new Date(seconds * 1000), 'MMM d, yyyy HH:mm:ss z', pageZone.timezone);
+}
+
 export function getDateKey(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
