@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { IconFlame, IconHistory } from '@tabler/icons-react';
+import { IconHistory } from '@tabler/icons-react';
 import type { PageConfig } from '@flarewatch/shared';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { SubscribeMenu } from '@/components/subscribe-form';
@@ -33,11 +33,7 @@ export function Header({
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-sm">
       <div className="container mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
         <Link to="/" className="group flex min-w-0 items-center gap-2">
-          {config?.logo ? (
-            <img src={config.logo} alt="" className="h-8 w-8" />
-          ) : (
-            <IconFlame className="h-7 w-7 shrink-0 text-primary" />
-          )}
+          {config?.logo && <img src={config.logo} alt="" className="h-8 w-8" />}
           <span className="truncate text-lg font-semibold text-foreground transition-colors group-hover:text-primary/80">
             {config?.title || 'FlareWatch'}
           </span>

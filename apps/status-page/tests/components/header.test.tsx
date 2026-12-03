@@ -48,6 +48,23 @@ describe('Header', () => {
     expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
   });
 
+  it('shows the title alone without a logo, and the configured logo when there is one', () => {
+    const { container, unmount } = renderHeader(visitor, false);
+    expect(container.querySelector('a[href="/"] svg, a[href="/"] img')).toBeNull();
+    unmount();
+    const logo = 'https://status.example.com/logo.png';
+    const view = renderWithProviders(
+      <Header
+        config={{ title: 'Lexi Status', logo }}
+        subscribers={off}
+        session={visitor}
+        visitorView={false}
+        showSignIn={false}
+      />,
+    );
+    expect(view.container.querySelector('a[href="/"] img')?.getAttribute('src')).toBe(logo);
+  });
+
   it('says nothing of what powers the page', () => {
     const { container } = renderHeader(visitor, true);
     expect(container.textContent).not.toMatch(/Powered by/i);
