@@ -85,3 +85,21 @@ test('hovering a monitor that was never opened adds no server call, and opening 
   expect(calls.filter((call) => call.startsWith('GET /_serverFn/'))).toHaveLength(1);
   expect(calls).toHaveLength(2);
 });
+
+test('reloading the route loaders, as auto-refresh does, asks the server for no theme or config', async ({
+  page,
+}) => {
+  const calls = trackServerCalls(page);
+  await page.goto('/');
+  await settle(page, calls);
+  expect(calls).toEqual(['GET /']);
+
+  // Auto-refresh calls router.invalidate(), which runs every loader again; the root loader's
+  // theme, config and UI preferences must come from the query cache.
+  await page.evaluate(async () => {
+    if (!window.__TSR_ROUTER__) throw new Error('The router is not on window');
+    await window.__TSR_ROUTER__.invalidate();
+  });
+  await settle(page, calls);
+  expect(calls).toEqual(['GET /']);
+});

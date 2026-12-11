@@ -90,3 +90,34 @@ test('status color utilities paint elements with their token', async ({ page }) 
     await resolve(page, 'border-top-color', 'var(--status-down)'),
   );
 });
+
+test('the theme button sets the theme for client navigation and the next load', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  const html = page.locator('html');
+  const banner = page.getByRole('banner');
+  await expect(banner.getByRole('button', { name: 'System' })).toBeVisible();
+  await expect(html).not.toHaveClass(/\bdark\b/);
+
+  const calls: string[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (!pathname.startsWith('/assets/')) calls.push(request.method());
+  });
+  await banner.getByRole('button', { name: 'System' }).click();
+  await expect(banner.getByRole('button', { name: 'Dark' })).toBeVisible();
+  await expect(html).toHaveClass(/\bdark\b/);
+  // Saving the cookie is the only request: the page reads the theme from its query cache.
+  await expect.poll(() => calls).toEqual(['POST']);
+
+  await banner.getByRole('link', { name: 'History' }).click();
+  await expect(page).toHaveURL(/\/history/);
+  await expect(banner.getByRole('button', { name: 'Dark' })).toBeVisible();
+  await expect(html).toHaveClass(/\bdark\b/);
+
+  await page.reload();
+  await expect(banner.getByRole('button', { name: 'Dark' })).toBeVisible();
+  await expect(html).toHaveClass(/\bdark\b/);
+});

@@ -76,7 +76,7 @@ export function Header({
             </nav>
           )}
           <span className="flex size-8 items-center justify-center">
-            <ThemeToggle initialTheme={theme} />
+            <ThemeToggle theme={theme} />
           </span>
         </div>
       </div>

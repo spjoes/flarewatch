@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { IconSun, IconMoon, IconDeviceDesktop } from '@tabler/icons-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import type { ThemePreference } from '@/lib/theme-server';
 import { setThemePreferenceServerFn } from '@/lib/theme-server';
+import { qk } from '@/lib/query/keys';
 
 function applyTheme(theme: ThemePreference) {
   const root = document.documentElement;
@@ -44,16 +45,17 @@ const ThemeIcon = ({ theme }: { theme: ThemePreference }) => {
   return <IconDeviceDesktop className={className} />;
 };
 
-export function ThemeToggle({ initialTheme }: { initialTheme: ThemePreference }) {
-  const [theme, setTheme] = useState<ThemePreference>(initialTheme);
+/** Shows the theme the root reads from the query cache; a click writes the next one there. */
+export function ThemeToggle({ theme }: { theme: ThemePreference }) {
+  const queryClient = useQueryClient();
 
   const cycleTheme = () => {
     const currentIndex = themeOrder.indexOf(theme);
     const nextIndex = (currentIndex + 1) % themeOrder.length;
     const next = themeOrder[nextIndex] ?? 'system';
 
-    setTheme(next);
     setThemePreferenceClient(next);
+    queryClient.setQueryData<ThemePreference>(qk.theme, next);
     void setThemePreferenceServerFn({ data: next });
   };
 

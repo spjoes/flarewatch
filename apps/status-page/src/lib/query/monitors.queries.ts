@@ -11,6 +11,7 @@ import {
   getVisitorSnapshot,
 } from '@/lib/snapshots';
 import { getUiPrefsServerFn } from '@/lib/ui-prefs-server';
+import { getThemePreferenceServerFn } from '@/lib/theme-server';
 import { getConfigServerFn } from '@/lib/config';
 import { getSessionServerFn } from '@/lib/session';
 import type { Viewer } from '@/lib/operator.server';
@@ -57,6 +58,13 @@ export const uiPrefsQuery = () =>
     queryFn: () => getUiPrefsServerFn(),
     queryKey: qk.uiPrefs,
     staleTime: Infinity, // Only changes via user action, not refetch
+  });
+
+export const themeQuery = () =>
+  queryOptions({
+    queryFn: () => getThemePreferenceServerFn(),
+    queryKey: qk.theme,
+    staleTime: Infinity, // The toggle writes the new value into the cache
   });
 
 /** For route loaders: cached data of any age, fetched only when the cache has none. */

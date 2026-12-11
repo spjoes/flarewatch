@@ -10,11 +10,14 @@ import { Header } from '@/components/header';
 import { VisitorViewBar } from '@/components/visitor-view-bar';
 import { getThemeInitScript } from '@/lib/theme-server';
 import { useAccountSync } from '@/lib/hooks/use-account-sync';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { themeQuery } from '@/lib/query/monitors.queries';
 
 const rootRoute = getRouteApi('__root__');
 
 export function RootComponent() {
-  const { theme: themePreference, statusPage, subscribers, title } = rootRoute.useLoaderData();
+  const { statusPage, subscribers, title } = rootRoute.useLoaderData();
+  const { data: themePreference } = useSuspenseQuery(themeQuery());
   const { session } = rootRoute.useRouteContext();
   useAccountSync(session);
   // An embed sits in someone else's page: no site chrome, and its theme comes from the URL.

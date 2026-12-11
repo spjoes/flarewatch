@@ -7,7 +7,7 @@ import type { StatusView } from '@flarewatch/shared';
 import type { AdminMonitor } from '@/lib/public-view';
 import { renderWithProviders } from '../helpers/render';
 
-import { MonitorDetail } from '@/components/monitor-card';
+import { MonitorDetail } from '@/components/monitor-detail';
 
 const api: AdminMonitor = { id: 'api', name: 'API', method: 'GET' };
 const backup: AdminMonitor = {

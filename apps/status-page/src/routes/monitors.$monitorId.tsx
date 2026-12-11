@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { IconArrowLeft } from '@tabler/icons-react';
 import type { StatusView } from '@flarewatch/shared';
-import { MonitorDetail } from '@/components/monitor-card';
+import { MonitorDetail } from '@/components/monitor-detail';
 import { IncidentCard } from '@/components/history/incident-card';
 import { MaintenanceEventCard } from '@/components/history/maintenance-event-card';
 import { PAGE_CONTAINER_CLASSES, TIME_MS, UPTIME_DAYS } from '@/lib/constants';
@@ -21,10 +21,16 @@ function drawsLatency(monitor: AdminMonitor): boolean {
 export const Route = createFileRoute('/monitors/$monitorId')({
   loaderDeps: ({ search }) => ({ view: search.view }),
   loader: async ({ context, deps, params, preload }) => {
-    const snapshot = await loadQuery(
-      context.queryClient,
-      snapshotQuery(audienceOf(context.session, deps.view)),
-    );
+    const query = snapshotQuery(audienceOf(context.session, deps.view));
+    // Without a cached snapshot (a first load), read the latency alongside it, not after it.
+    // A hover preload never does: the latency waits for a real visit.
+    if (!preload && context.queryClient.getQueryData(query.queryKey) === undefined) {
+      void context.queryClient.prefetchQuery({
+        ...latencyQuery(params.monitorId),
+        staleTime: 'static',
+      });
+    }
+    const snapshot = await loadQuery(context.queryClient, query);
     // A visitor asking for a private monitor gets the same answer as for a missing one.
     const monitor = snapshot.monitors.find((candidate) => candidate.id === params.monitorId);
     if (!monitor) throw notFound();

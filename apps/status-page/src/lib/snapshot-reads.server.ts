@@ -8,9 +8,13 @@ import { canReadLatency, memberSnapshot, operatorSnapshot, type Snapshot } from 
 /** Includes private monitors, their raw failure messages, and every maintenance window. */
 export async function readOperatorSnapshot(): Promise<Snapshot> {
   await requireOperator();
-  const view = await readHubView(true);
+  // Two separate hub calls: start both before waiting on either.
+  const [view, subscriberCount] = await Promise.all([
+    readHubView(true),
+    getConfig().statusPage?.subscribers ? fetchSubscriberCount() : undefined,
+  ]);
   const snapshot = operatorSnapshot(getConfig(), view, view.maintenances, view.announcements);
-  if (getConfig().statusPage?.subscribers) snapshot.subscriberCount = await fetchSubscriberCount();
+  if (subscriberCount !== undefined) snapshot.subscriberCount = subscriberCount;
   return snapshot;
 }
 

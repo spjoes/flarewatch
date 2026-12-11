@@ -2,8 +2,13 @@ import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext, redirect, retainSearchParams } from '@tanstack/react-router';
 import { createMiddleware } from '@tanstack/react-start';
 import { RootComponent } from '@/components/routes/root-component';
-import { getThemePreferenceServerFn } from '@/lib/theme-server';
-import { configQuery, sessionQuery, uiPrefsQuery, loadQuery } from '@/lib/query/monitors.queries';
+import {
+  configQuery,
+  sessionQuery,
+  themeQuery,
+  uiPrefsQuery,
+  loadQuery,
+} from '@/lib/query/monitors.queries';
 
 import '@fontsource-variable/inter/wght.css';
 
@@ -39,13 +44,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     return { session };
   },
   loader: async ({ context }) => {
-    const [theme, config] = await Promise.all([
-      getThemePreferenceServerFn(),
+    // Auto-refresh reruns this loader, so each read comes from the query cache.
+    const [config] = await Promise.all([
       loadQuery(context.queryClient, configQuery()),
+      loadQuery(context.queryClient, themeQuery()),
       loadQuery(context.queryClient, uiPrefsQuery()),
     ]);
     return {
-      theme,
       statusPage: config.statusPage,
       subscribers: config.subscribers,
       title: config.statusPage?.title || DEFAULT_TITLE,

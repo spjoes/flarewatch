@@ -8,4 +8,5 @@ export const qk = {
   latency: (monitorId: string) => ['latency', monitorId] as const,
   allLatency: ['latency'] as const,
   uiPrefs: ['uiPrefs'] as const,
+  theme: ['theme'] as const,
 };
