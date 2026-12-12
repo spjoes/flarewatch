@@ -63,12 +63,14 @@ export const workerConfig: WorkerConfig = {
       ...statusOk,
     },
     {
+      // What listeners hear: Icecast answers 200 audio/mpeg while a source is on air, 404 when
+      // none is. No keyword or JSON assertion, so the check reads only status and headers and
+      // never waits on the endless stream. The id stays 'relisten' to keep its history.
       ...every,
       id: 'relisten',
-      name: 'Relisten Radio API',
-      target: '${RELISTEN_URL}',
-      responseJsonPath: '$.message',
-      responseJsonValue: 'OK',
+      name: 'Relisten Radio',
+      target: '${RELISTEN_STREAM_URL}',
+      responseHeaderEquals: { 'Content-Type': 'audio/mpeg' },
       downAfterChecks: 4,
     },
     {
